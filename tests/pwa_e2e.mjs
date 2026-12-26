@@ -264,8 +264,22 @@ async function runBrowserE2E() {
     const testRows = await evalJs("document.querySelectorAll('#tst-table tbody tr').length");
     assert.equal(testRows, 1, "Playback test row should be recorded");
 
-    // H. Settings theme toggle (dark -> light -> dark)
+    // H. Music service link parsing (Spotify, Apple Music, optional Amazon Music)
+    await evalJs("document.querySelector('.nav-item[data-view=\"playlists\"]').click()");
+    for (const [sampleUrl, expectedLabel] of [
+      ["https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=dropme", "Spotify"],
+      ["https://music.apple.com/in/playlist/atmos-hits/pl.123abc?l=en", "Apple Music"],
+      ["https://music.amazon.in/playlists/B08XYZ123?tag=dropme", "Amazon Music (optional)"]
+    ]) {
+      await evalJs(`document.getElementById('pl-url-input').value=${JSON.stringify(sampleUrl)}; document.getElementById('pl-url-btn').click()`);
+      const st = await evalJs("document.getElementById('pl-url-status').textContent");
+      assert.ok(st.includes(expectedLabel), `Expected ${expectedLabel} in status, got: ${st}`);
+      assert.ok(!st.includes("dropme"), `Query token should be stripped from status: ${st}`);
+    }
+
+    // I. Settings theme toggle (dark -> light -> dark) & optional Amazon Music checkbox
     await evalJs("document.querySelector('.nav-item[data-view=\"settings\"]').click()");
+    assert.equal(await evalJs("document.getElementById('set-amazon-enabled').checked"), true, "Amazon Music optional toggle should enable when linking Amazon URL");
     await evalJs("document.querySelector('[data-set-theme=\"light\"]').click()");
     assert.equal(await evalJs("document.documentElement.getAttribute('data-theme')"), "light");
     await evalJs("document.querySelector('[data-set-theme=\"dark\"]').click()");

@@ -291,6 +291,13 @@
                     </select>
                   </label>
                 </div>
+                <div class="form-row" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+                  <label class="field" style="flex:1; min-width:240px;">Paste Spotify, Apple Music, or Amazon Music (optional) link
+                    <input id="pl-url-input" type="text" placeholder="https://open.spotify.com/playlist/… or music.apple.com / music.amazon.in">
+                  </label>
+                  <button id="pl-url-btn" class="btn" type="button">Add service link</button>
+                </div>
+                <div id="pl-url-status" class="card-sub" style="margin-top:8px;">Tokens and query strings are stripped locally. Supports exported JSON from Spotify, Apple Music, and optional Amazon Music.</div>
               </div>
 
               <div id="pl-empty" class="empty-state">
@@ -702,6 +709,30 @@
                     <option value="atmos-only">Atmos only</option>
                     <option value="stereo">Stereo (FLAC preferred)</option>
                   </select>
+                </div>
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">Spotify</div>
+                    <div class="pref-desc">Playlist URL &amp; exported Spotify Web API JSON import (query tokens stripped locally).</div>
+                  </div>
+                  <span class="pill ok">Supported</span>
+                </div>
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">Apple Music</div>
+                    <div class="pref-desc">Playlist URL &amp; API JSON import preserving <code>audioVariants</code> (Atmos / Lossless).</div>
+                  </div>
+                  <span class="pill ok">Supported</span>
+                </div>
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">Amazon Music (optional)</div>
+                    <div class="pref-desc">Optional adapter for <code>music.amazon.*</code> links and exported JSON playlists.</div>
+                  </div>
+                  <label class="btn-group" style="font-size:12.5px; cursor:pointer;">
+                    <input id="set-amazon-enabled" type="checkbox">
+                    <span>Enable optional</span>
+                  </label>
                 </div>
               </div>
 

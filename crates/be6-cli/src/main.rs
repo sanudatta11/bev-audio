@@ -1,3 +1,4 @@
+use be6_core::catalog::{parse_catalog_playlist_json, parse_playlist_url};
 use be6_core::db::{default_db_path, default_lock_dir};
 use be6_core::drive::{apply_drive_plan, create_drive_plan, platform_backend};
 use be6_core::error::{Be6Error, Result};
@@ -238,6 +239,10 @@ enum PlaylistAction {
         name: String,
         #[arg(long)]
         out: PathBuf,
+    },
+    /// Parse and normalize a Spotify, Apple Music, or optional Amazon Music playlist URL
+    ParseUrl {
+        url: String,
     },
     List,
 }
@@ -555,7 +560,16 @@ fn run(cli: Cli) -> Result<()> {
                     .map(|s| s.to_ascii_lowercase())
                     .unwrap_or_default();
                 let pl = if ext == "json" {
-                    import_portable_playlist(&db, &file, Some(&name))?
+                    let raw = fs::read_to_string(&file)?;
+                    let parsed: serde_json::Value = serde_json::from_str(&raw)?;
+                    if let Ok((_provider, catalog_pl, _variants)) =
+                        parse_catalog_playlist_json(&name, &parsed)
+                    {
+                        db.save_playlist(&catalog_pl)?;
+                        catalog_pl
+                    } else {
+                        import_portable_playlist(&db, &file, Some(&name))?
+                    }
                 } else {
                     import_m3u8(&db, &file, &name)?
                 };
@@ -574,6 +588,21 @@ fn run(cli: Cli) -> Result<()> {
                     json,
                     &portable,
                     &format!("Exported portable playlist '{}' to {}", name, out.display()),
+                );
+            }
+            PlaylistAction::ParseUrl { url } => {
+                let parsed = parse_playlist_url(&url)?;
+                let opt = if parsed.optional { " (optional)" } else { "" };
+                print_ok(
+                    json,
+                    &parsed,
+                    &format!(
+                        "{}{} playlist '{}' -> {}",
+                        parsed.provider.display_name(),
+                        opt,
+                        parsed.playlist_id,
+                        parsed.canonical_url
+                    ),
                 );
             }
             PlaylistAction::List => {

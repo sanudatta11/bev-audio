@@ -134,7 +134,145 @@ const SAMPLE_PLAYLIST_TRACKS = [
   { artist: "Sana Kulkarni", title: "Coastal Highway Stereo", ext: "mp3", format: "MP3 320", kind: "stereo", ready: false }
 ];
 
-// --- Portable rules mirroring crates/be6-rules ---
+// --- Portable rules mirroring crates/be6-rules & catalog URL parser ---
+function stripQuery(raw) {
+  return String(raw || "").split(/[?#]/)[0];
+}
+
+function parseMusicServiceUrl(input) {
+  const trimmed = String(input || "").trim();
+  if (!trimmed) throw new Error("Paste a Spotify, Apple Music, or Amazon Music playlist link.");
+
+  if (trimmed.startsWith("spotify:playlist:")) {
+    const id = stripQuery(trimmed.slice("spotify:playlist:".length)).trim();
+    if (!/^[a-zA-Z0-9]+$/.test(id)) throw new Error("Invalid Spotify playlist URI.");
+    return {
+      provider: "spotify",
+      label: "Spotify",
+      optional: false,
+      playlistId: id,
+      canonicalUrl: `https://open.spotify.com/playlist/${id}`
+    };
+  }
+
+  const clean = stripQuery(trimmed);
+  if (!clean.startsWith("https://")) {
+    throw new Error("Playlist link must start with https:// (or spotify:playlist:).");
+  }
+  let url;
+  try { url = new URL(clean); } catch { throw new Error("Invalid playlist URL."); }
+  const host = url.hostname.toLowerCase();
+  const segs = url.pathname.split("/").filter(Boolean);
+
+  if (host === "open.spotify.com") {
+    const idx = segs.indexOf("playlist");
+    if (idx !== -1 && segs[idx + 1]) {
+      return {
+        provider: "spotify",
+        label: "Spotify",
+        optional: false,
+        playlistId: segs[idx + 1],
+        canonicalUrl: `https://open.spotify.com/playlist/${segs[idx + 1]}`
+      };
+    }
+    throw new Error("Not a valid Spotify playlist URL.");
+  }
+
+  if (host === "music.apple.com") {
+    const idx = segs.indexOf("playlist");
+    if (idx !== -1 && (segs[idx + 2] || segs[idx + 1])) {
+      return {
+        provider: "apple-music",
+        label: "Apple Music",
+        optional: false,
+        playlistId: segs[idx + 2] || segs[idx + 1],
+        canonicalUrl: `https://${host}${url.pathname}`
+      };
+    }
+    throw new Error("Not a valid Apple Music playlist URL.");
+  }
+
+  if (host.startsWith("music.amazon.")) {
+    const idx = segs.findIndex((s) => s === "playlists" || s === "user-playlists");
+    if (idx !== -1 && segs[idx + 1]) {
+      return {
+        provider: "amazon-music",
+        label: "Amazon Music",
+        optional: true,
+        playlistId: segs[idx + 1],
+        canonicalUrl: `https://${host}${url.pathname}`
+      };
+    }
+    throw new Error("Not a valid Amazon Music playlist URL.");
+  }
+
+  throw new Error("Unsupported link. Use Spotify, Apple Music, or Amazon Music (optional).");
+}
+
+function parseCatalogJsonTracks(parsed) {
+  // Apple Music API JSON
+  const appleTracks = parsed?.data?.[0]?.relationships?.tracks?.data;
+  if (Array.isArray(appleTracks)) {
+    return {
+      source: "apple-music",
+      tracks: appleTracks.map((item) => {
+        const a = item.attributes || {};
+        const av = (a.audioVariants || []).map((x) => String(x).toLowerCase());
+        const hasAtmos = av.includes("dolby-atmos") || av.includes("atmos");
+        const hasLossless = av.includes("hi-res-lossless") || av.includes("lossless");
+        return {
+          artist: a.artistName || "Unknown Artist",
+          title: a.name || "Untitled",
+          ext: hasAtmos ? "m4a" : hasLossless ? "flac" : "m4a",
+          format: hasAtmos ? "Atmos" : hasLossless ? "Lossless" : "Stereo",
+          kind: hasAtmos ? "atmos" : hasLossless ? "lossless" : "stereo",
+          ready: false
+        };
+      })
+    };
+  }
+  // Spotify Web API JSON
+  const spotifyItems = parsed?.tracks?.items || (parsed?.items?.[0]?.track ? parsed.items : null);
+  if (Array.isArray(spotifyItems)) {
+    return {
+      source: "spotify",
+      tracks: spotifyItems.map((item) => {
+        const t = item.track || item;
+        const artist = (t.artists || []).map((a) => a.name).filter(Boolean).join(", ") || "Unknown Artist";
+        return {
+          artist,
+          title: t.name || "Untitled",
+          ext: "mp3",
+          format: "Spotify",
+          kind: "stereo",
+          ready: false
+        };
+      })
+    };
+  }
+  // Optional Amazon Music JSON
+  if (parsed?.provider === "amazon-music" || parsed?.amazon_music) {
+    const items = parsed.tracks || parsed.items || [];
+    return {
+      source: "amazon-music",
+      tracks: items.map((t) => {
+        const fmt = String(t.audioFormat || t.format || "").toLowerCase();
+        const hasAtmos = fmt.includes("atmos") || fmt.includes("360");
+        const hasLossless = fmt.includes("ultra") || fmt.includes("hd") || fmt.includes("flac");
+        return {
+          artist: t.artist || t.artistName || "Unknown Artist",
+          title: t.title || t.name || "Untitled",
+          ext: hasAtmos ? "m4a" : hasLossless ? "flac" : "mp3",
+          format: hasAtmos ? "Atmos" : hasLossless ? "HD/FLAC" : "Amazon",
+          kind: hasAtmos ? "atmos" : hasLossless ? "lossless" : "stereo",
+          ready: false
+        };
+      })
+    };
+  }
+  return null;
+}
+
 function sanitizeFilename(name) {
   const cleaned = String(name || "")
     .normalize("NFC")
@@ -193,7 +331,8 @@ function esc(s) {
 // --- Application State ---
 const savedSettings = loadJson(STORAGE_KEYS.settings, {
   preference: "atmos-preferred",
-  profile: "be6-dual"
+  profile: "be6-dual",
+  amazonMusicEnabled: false
 });
 
 const savedPlaylists = loadJson(STORAGE_KEYS.playlists, [
@@ -222,7 +361,8 @@ const state = {
   usbMode: "dual",
   settings: {
     preference: savedSettings.preference || "atmos-preferred",
-    profile: savedSettings.profile || "be6-dual"
+    profile: savedSettings.profile || "be6-dual",
+    amazonMusicEnabled: Boolean(savedSettings.amazonMusicEnabled)
   },
   vehicleTests: loadJson(STORAGE_KEYS.tests, [])
 };
@@ -653,15 +793,22 @@ document.getElementById("pl-file").addEventListener("change", async (ev) => {
   const pl = activePlaylist();
   if (file.name.endsWith(".json")) {
     const parsed = JSON.parse(text);
-    pl.name = parsed.name || file.name.replace(/\.json$/i, "");
-    pl.tracks = (parsed.tracks || []).map((t) => ({
-      artist: t.artist || "Unknown",
-      title: t.title || "Untitled",
-      ext: t.ext || "m4a",
-      format: t.format || inferFormatFromExt(t.ext || "m4a").format,
-      kind: t.kind || inferFormatFromExt(t.ext || "m4a").kind,
-      ready: false
-    }));
+    const catalog = parseCatalogJsonTracks(parsed);
+    if (catalog) {
+      pl.name = parsed.name || file.name.replace(/\.json$/i, "");
+      pl.sourceProvider = catalog.source;
+      pl.tracks = catalog.tracks;
+    } else {
+      pl.name = parsed.name || file.name.replace(/\.json$/i, "");
+      pl.tracks = (parsed.tracks || []).map((t) => ({
+        artist: t.artist || "Unknown",
+        title: t.title || "Untitled",
+        ext: t.ext || "m4a",
+        format: t.format || inferFormatFromExt(t.ext || "m4a").format,
+        kind: t.kind || inferFormatFromExt(t.ext || "m4a").kind,
+        ready: false
+      }));
+    }
   } else {
     pl.name = file.name.replace(/\.m3u8?$/i, "");
     pl.tracks = [];
@@ -1053,6 +1200,46 @@ document.querySelectorAll("[data-set-theme]").forEach((btn) => {
 
 document.getElementById("set-default-pref").value = state.settings.preference;
 document.getElementById("set-default-profile").value = state.settings.profile;
+document.getElementById("set-amazon-enabled").checked = Boolean(state.settings.amazonMusicEnabled);
+
+document.getElementById("set-amazon-enabled").addEventListener("change", (ev) => {
+  state.settings.amazonMusicEnabled = ev.target.checked;
+  persistSettings();
+  showToast(`Amazon Music (optional) ${ev.target.checked ? "enabled" : "disabled"}`);
+});
+
+document.getElementById("pl-url-btn").addEventListener("click", () => {
+  const input = document.getElementById("pl-url-input");
+  const statusEl = document.getElementById("pl-url-status");
+  try {
+    const parsed = parseMusicServiceUrl(input.value);
+    if (parsed.provider === "amazon-music" && !state.settings.amazonMusicEnabled) {
+      state.settings.amazonMusicEnabled = true;
+      document.getElementById("set-amazon-enabled").checked = true;
+      persistSettings();
+    }
+    const id = `pl-${Date.now()}`;
+    state.playlists.push({
+      id,
+      name: `${parsed.label} ${parsed.playlistId.slice(0, 8)}`,
+      sourceProvider: parsed.provider,
+      sourceUrl: parsed.canonicalUrl,
+      preference: state.settings.preference,
+      profile: state.settings.profile,
+      tracks: []
+    });
+    state.activePlaylistId = id;
+    persistPlaylists();
+    renderPlaylists();
+    input.value = "";
+    const optTag = parsed.optional ? " (optional)" : "";
+    statusEl.innerHTML = `<span class="pill ok">${esc(parsed.label)}${optTag}</span> Linked cleanly: <code>${esc(parsed.canonicalUrl)}</code>. Import its exported JSON or add matching local files.`;
+    showToast(`Linked ${parsed.label} playlist`);
+  } catch (err) {
+    statusEl.innerHTML = `<span class="pill err">Invalid link</span> ${esc(err.message)}`;
+    showToast(err.message);
+  }
+});
 
 document.getElementById("set-default-pref").addEventListener("change", (ev) => {
   state.settings.preference = ev.target.value;
