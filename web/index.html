@@ -1,295 +1,839 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BE 6 USB Music</title>
-  <meta name="theme-color" content="#1e4d8c">
+  <title>BE 6 Audio</title>
+  <meta name="theme-color" content="#101112">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <img src="./icon.svg" alt="BE 6 USB Music" width="34" height="34">
-      <div>
-        <h1>BE 6 USB Music</h1>
-        <p>Prepare, review, and verify USB music for the Mahindra BE 6</p>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="rail" aria-label="Primary navigation">
+      <div class="rail-top">
+        <div class="brand-row">
+          <button class="brand-link" type="button" data-open-setup="1" title="Open First-Time Setup">
+            <svg class="brand-mark" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="15" height="15" rx="2"></rect>
+              <circle cx="10" cy="10" r="4"></circle>
+              <circle cx="10" cy="10" r="1" fill="currentColor"></circle>
+            </svg>
+            <span>BE 6 Audio</span>
+          </button>
+          <div class="btn-group" style="gap:2px;">
+            <button id="theme-toggle-btn" class="icon-btn" type="button" title="Toggle dark/light theme" aria-label="Toggle appearance">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <circle cx="8" cy="8" r="3.2"></circle>
+                <path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9"></path>
+              </svg>
+            </button>
+            <button id="install-btn" class="icon-btn" type="button" title="Install app" aria-label="Install app" hidden>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M8 2.5v7.5M5 7.5l3 3 3-3M2.5 13h11"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <nav class="rail-nav" aria-label="Workspace sections">
+          <div class="rail-group">
+            <div class="rail-label">Music</div>
+            <button class="nav-item active" data-view="discover" type="button">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <circle cx="8" cy="8" r="6"></circle>
+                <polygon points="6.5,9.5 10.5,5.5 9.5,9.5 5.5,10.5"></polygon>
+              </svg>
+              <span>Discover</span>
+            </button>
+            <button class="nav-item" data-view="library" type="button">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="0.75"></rect>
+                <rect x="9" y="2.5" width="4.5" height="4.5" rx="0.75"></rect>
+                <rect x="2.5" y="9" width="4.5" height="4.5" rx="0.75"></rect>
+                <rect x="9" y="9" width="4.5" height="4.5" rx="0.75"></rect>
+              </svg>
+              <span>Library</span>
+              <span id="badge-library" class="nav-badge">0</span>
+            </button>
+            <button class="nav-item" data-view="playlists" type="button">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M2.5 4h8M2.5 8h8M2.5 12h5M11.5 7v5.5a1.5 1.5 0 1 1-1.5-1.5"></path>
+              </svg>
+              <span>Playlists</span>
+              <span id="badge-playlists" class="nav-badge">0</span>
+            </button>
+            <button class="nav-item" data-view="downloads" type="button">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M8 2.5v8M5 7.5l3 3 3-3M3 13h10"></path>
+              </svg>
+              <span>Downloads</span>
+              <span id="badge-downloads" class="nav-badge">0</span>
+            </button>
+          </div>
+
+          <div class="rail-group">
+            <div class="rail-label">Device</div>
+            <button class="nav-item" data-view="usb" type="button">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="4" y="5" width="8" height="8.5" rx="1"></rect>
+                <path d="M6 5V2.5h4V5M7 8h2"></path>
+              </svg>
+              <span>USB Drive</span>
+            </button>
+            <button class="nav-item" data-view="sync" type="button">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M3 6.5A5 5 0 0 1 12.2 4.5M13 4.5v-2M13 4.5h-2M13 9.5a5 5 0 0 1-9.2 2M3 11.5v2M3 11.5h2"></path>
+              </svg>
+              <span>Sync &amp; Verify</span>
+            </button>
+            <button class="nav-item" data-view="tests" type="button">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="2" y="4" width="12" height="8" rx="2"></rect>
+                <circle cx="5.5" cy="8" r="1.2"></circle>
+                <circle cx="10.5" cy="8" r="1.2"></circle>
+              </svg>
+              <span>Playback Test</span>
+            </button>
+          </div>
+
+          <div class="rail-group">
+            <div class="rail-label">Tools</div>
+            <button class="nav-item" data-view="pack" type="button">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M3 4.5h10l-1 8H4l-1-8zM5.5 4.5V3h5v1.5M8 7v3.5"></path>
+              </svg>
+              <span>Audio Pack Import</span>
+            </button>
+            <button class="nav-item" data-view="settings" type="button">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <circle cx="8" cy="8" r="2.2"></circle>
+                <path d="M8 2v1.3M8 12.7V14M2 8h1.3M12.7 8H14M3.8 3.8l.9.9M11.3 11.3l.9.9M12.2 3.8l-.9.9M4.7 11.3l-.9.9"></path>
+              </svg>
+              <span>Settings</span>
+            </button>
+          </div>
+        </nav>
       </div>
-    </div>
-    <div class="header-actions">
-      <span id="cap-badge" class="cap-status">Checking browser support</span>
-      <button id="tour-btn" class="secondary" type="button">Setup guide</button>
-      <button id="install-btn" class="secondary" type="button" style="display:none;">Install app</button>
-    </div>
-  </header>
 
-  <div class="shell">
-    <nav class="stepper" aria-label="Setup workflow">
-      <button class="active" data-tab="layout" data-step="1" type="button"><span class="step-num">1</span><span>Drive layout</span></button>
-      <button data-tab="pack" data-step="2" type="button"><span class="step-num">2</span><span>Audio pack</span></button>
-      <button data-tab="playlist" data-step="3" type="button"><span class="step-num">3</span><span>Playlist</span></button>
-      <button data-tab="review" data-step="4" type="button"><span class="step-num">4</span><span>Review</span></button>
-      <button data-tab="sync" data-step="5" type="button"><span class="step-num">5</span><span>Sync</span></button>
-      <div class="rail-divider" aria-hidden="true"></div>
-      <button data-tab="tests" data-step="tests" type="button"><span class="step-num">✓</span><span>Vehicle tests</span></button>
-    </nav>
-
-    <main>
-      <!-- STEP 1: DRIVE LAYOUT -->
-      <section id="tab-layout" class="panel active">
-        <h2>Drive layout</h2>
-        <p class="what-line">Preview how a USB drive splits into a dashcam partition and a FAT32 music partition. Nothing on disk is changed here; erasing always requires the desktop app or CLI.</p>
-
-        <div class="row">
-          <label>Drive capacity (GB)
-            <input id="drv-cap" type="number" min="8" max="2000" value="256">
-          </label>
-          <label>Dashcam size (GB)
-            <input id="cam-gb" type="number" min="1.5" max="2.0" step="0.1" value="2.0">
-          </label>
-          <label>Sector size
-            <select id="sector-size">
-              <option value="512">512 bytes</option>
-              <option value="4096">4096 bytes</option>
-            </select>
-          </label>
-          <button id="calc-layout-btn" class="primary" type="button">Update preview</button>
-        </div>
-
-        <div class="partition-ruler" aria-label="USB partition diagram">
-          <div class="ruler-caption">
-            <span>Before</span>
-            <span>Unmodified in browser preview</span>
+      <div class="rail-bottom">
+        <button class="rail-usb" type="button" data-go="usb">
+          <div class="rail-usb-top">
+            <span id="rail-cap-dot" class="dot ok"></span>
+            <span id="rail-usb-label">256 GB Preview</span>
           </div>
-          <div class="viz-bar">
-            <div class="viz-seg seg-raw" style="width:100%">Existing USB volumes</div>
+          <div id="rail-usb-sub" class="rail-usb-sub">254.0 GB MUSIC · FAT32</div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- 01: DISCOVER -->
+      <section id="view-discover" class="view active" aria-label="Discover">
+        <header class="search-bar-header">
+          <div class="search-wrap">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5"></circle>
+              <path d="M10.5 10.5L13.5 13.5"></path>
+            </svg>
+            <input id="discover-search" class="search-input" type="text" placeholder="Search songs, artists, or albums">
+            <span class="kbd">⌘K</span>
           </div>
 
-          <div class="ruler-caption" style="margin-top:14px;">
-            <span>After (guide preset)</span>
-            <span>MBR dual partition</span>
-          </div>
-          <div class="viz-bar">
-            <div id="viz-cam" class="viz-seg seg-cam" style="width:20%">DASHCAM 2.0 GB exFAT</div>
-            <div id="viz-music" class="viz-seg seg-music" style="width:80%">MUSIC 254.0 GB FAT32</div>
-          </div>
-          <div class="ruler-ticks">
-            <span>0 GB</span>
-            <span>exFAT 128 KiB clusters</span>
-            <span>FAT32 32 KiB clusters</span>
-            <span id="ruler-end">256 GB</span>
-          </div>
-        </div>
-
-        <table id="layout-table">
-          <thead>
-            <tr><th>Order</th><th>Label</th><th>Size</th><th>Filesystem</th><th>Cluster size</th><th>Sectors per cluster</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-
-        <div class="panel-footer">
-          <span class="hint">A 256 GB USB 3.0+ drive leaves headroom for new playlists.</span>
-          <button class="primary" type="button" data-next="pack">Continue to audio pack</button>
-        </div>
-      </section>
-
-      <!-- STEP 2: AUDIO PACK -->
-      <section id="tab-pack" class="panel">
-        <h2>Audio pack check</h2>
-        <p class="what-line">Confirm that all eleven split archive parts (<code>BE6_Audio.7z.001</code> to <code>.011</code>) are present and roughly the expected size. Extract locally with 7-Zip or <code>be6 pack import</code>; nothing is uploaded or stored in the browser.</p>
-
-        <div class="row">
-          <label>Select archive part files
-            <input id="pack-files" type="file" multiple>
-          </label>
-        </div>
-
-        <div id="pack-empty" class="empty-state">
-          <h3>No archive files selected</h3>
-          <p>Keep all eleven parts in one folder and select them above to check for missing or truncated files. Skip this step if you only plan to copy custom playlists.</p>
-        </div>
-
-        <table id="pack-table">
-          <thead>
-            <tr><th>Part</th><th>Filename</th><th>Expected size</th><th>Actual size</th><th>Status</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-
-        <div class="panel-footer">
-          <button class="secondary" type="button" data-next="layout">Back</button>
-          <button class="primary" type="button" data-next="playlist">Continue to playlist</button>
-        </div>
-      </section>
-
-      <!-- STEP 3: PLAYLIST -->
-      <section id="tab-playlist" class="panel">
-        <h2>Playlist and quality policy</h2>
-        <p class="what-line">Import an <code>.m3u8</code> or portable <code>.json</code> playlist and decide how Atmos, lossless FLAC, and stereo tracks should be chosen.</p>
-
-        <div class="row">
-          <label>Playlist name
-            <input id="pl-name" value="RoadTrip">
-          </label>
-          <label>Quality policy
-            <select id="pl-pref">
-              <option value="atmos-preferred">Atmos preferred</option>
-              <option value="atmos-only">Atmos only</option>
-              <option value="stereo">Stereo (FLAC preferred)</option>
-            </select>
-          </label>
-          <label>Drive profile
-            <select id="pl-profile">
-              <option value="be6-dual">Dual partition (DASHCAM + MUSIC)</option>
-              <option value="music-only">Music only (FAT32)</option>
-            </select>
-          </label>
-          <label>Import playlist file
-            <input id="pl-file" type="file" accept=".m3u,.m3u8,.json">
-          </label>
-        </div>
-
-        <div id="pl-empty" class="empty-state">
-          <h3>No tracks queued yet</h3>
-          <p>Import a playlist file above, or load a small sample playlist to walk through Review and job export.</p>
-          <button id="sample-pl-btn" class="primary" type="button">Load sample playlist</button>
-        </div>
-
-        <table id="pl-table">
-          <thead>
-            <tr><th>#</th><th>Artist</th><th>Title</th><th>Destination on MUSIC</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-
-        <div class="panel-footer">
-          <button class="secondary" type="button" data-next="pack">Back</button>
-          <button class="primary" type="button" data-next="review">Continue to review</button>
-        </div>
-      </section>
-
-      <!-- STEP 4: REVIEW -->
-      <section id="tab-review" class="panel">
-        <h2>Review before writing</h2>
-        <p class="what-line">Check your track count, chosen policy, and safety guards before copying files to USB or exporting a handoff job.</p>
-
-        <div class="summary-strip">
-          <div class="summary-cell">
-            <div class="summary-label">Tracks queued</div>
-            <div id="rev-count" class="summary-val">0</div>
-          </div>
-          <div class="summary-cell">
-            <div class="summary-label">Quality policy</div>
-            <div id="rev-pref" class="summary-val">atmos-preferred</div>
-          </div>
-          <div class="summary-cell">
-            <div class="summary-label">Drive profile</div>
-            <div id="rev-profile" class="summary-val">be6-dual</div>
-          </div>
-          <div class="summary-cell">
-            <div class="summary-label">Blocked unsafe paths</div>
-            <div id="rev-blocked" class="summary-val ok">0</div>
-          </div>
-        </div>
-
-        <ul class="safety-list">
-          <li><strong>Existing files preserved:</strong> Conflicting filenames are skipped instead of overwritten or deleted.</li>
-          <li><strong>Dashcam protection:</strong> Any destination pointing inside <code>DASHCAM/</code> is automatically rejected.</li>
-          <li><strong>FAT32 cluster rounding:</strong> Actual disk usage rounds each file up to 32 KiB clusters.</li>
-          <li><strong>Clean handoff file:</strong> Exported <code>be6-job.json</code> excludes credentials, absolute paths, and erase authorization.</li>
-        </ul>
-
-        <div class="panel-footer">
-          <button class="secondary" type="button" data-next="playlist">Back</button>
           <div class="btn-group">
-            <button id="rev-export-btn" class="secondary" type="button">Export job file</button>
-            <button class="primary" type="button" data-next="sync">Continue to sync</button>
+            <span class="rail-label" style="padding:0;">Target Quality</span>
+            <div class="seg-group" role="group" aria-label="Target quality">
+              <button class="seg-btn active" type="button" data-quality="atmos-preferred">Best available</button>
+              <button class="seg-btn" type="button" data-quality="atmos-only">Atmos only</button>
+              <button class="seg-btn" type="button" data-quality="stereo">Lossless preferred</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="scope-bar">
+          <div class="scope-tabs" role="tablist">
+            <button class="scope-btn active" type="button" data-scope="all">All</button>
+            <button class="scope-btn" type="button" data-scope="atmos">Dolby Atmos</button>
+            <button class="scope-btn" type="button" data-scope="lossless">Lossless FLAC</button>
+            <button class="scope-btn" type="button" data-scope="stereo">Stereo Controls</button>
+          </div>
+          <span id="cap-badge" class="pill ok">Local mode ready</span>
+        </div>
+
+        <div class="view-body">
+          <div class="hero-banner">
+            <div>
+              <div class="eyebrow">16-Speaker Harman Kardon · 7.1.4</div>
+              <h2>Reference audio prepared for the Mahindra BE 6</h2>
+              <p>Browse local reference entries, queue playlists with safe FAT32 destination paths, and hand off portable <code>be6-job.json</code> bundles to the CLI or copy straight to your USB drive. No audio leaves your device.</p>
+            </div>
+            <div class="btn-group">
+              <button class="btn primary" type="button" data-load-sample="1">Load sample playlist</button>
+              <button class="btn" type="button" data-go="usb">Preview USB drive</button>
+            </div>
+          </div>
+
+          <div class="card-title-row" style="margin-bottom:0;">
+            <div>
+              <h3 class="card-title">Curated BE 6 reference catalog</h3>
+              <p class="card-sub">Edition-safe metadata for testing stereo, lossless FLAC, and E-AC-3 JOC Dolby Atmos playback.</p>
+            </div>
+            <span id="discover-count" class="pill">0 items</span>
+          </div>
+
+          <div id="discover-grid" class="catalog-grid"></div>
+        </div>
+      </section>
+
+      <!-- 02: MUSIC LIBRARY -->
+      <section id="view-library" class="view" aria-label="Music Library">
+        <header class="view-header">
+          <div>
+            <h1>Music Library</h1>
+            <p class="subtitle">Scan local audio files in your browser without uploading them. Inspect extensions, sizes, and queue tracks for BE 6 playlists.</p>
+          </div>
+          <div class="btn-group">
+            <label class="btn primary" style="cursor:pointer;">
+              Scan local audio
+              <input id="lib-file-input" type="file" multiple accept=".m4a,.flac,.mp3,.aac,.mp4,.wav" hidden>
+            </label>
+            <button class="btn" type="button" id="lib-add-sample-btn">Add reference tracks</button>
+          </div>
+        </header>
+
+        <div class="view-body">
+          <div class="form-row">
+            <label class="field" style="flex:1; min-width:220px;">Filter library
+              <input id="lib-search" type="text" placeholder="Search title, artist, or format…">
+            </label>
+            <div class="seg-group" role="group" aria-label="Library view mode">
+              <button class="seg-btn active" type="button" data-lib-filter="all">All</button>
+              <button class="seg-btn" type="button" data-lib-filter="atmos">Atmos</button>
+              <button class="seg-btn" type="button" data-lib-filter="lossless">FLAC</button>
+              <button class="seg-btn" type="button" data-lib-filter="stereo">MP3 / AAC</button>
+            </div>
+          </div>
+
+          <div id="lib-empty" class="empty-state">
+            <h3>No local tracks scanned yet</h3>
+            <p>Select local <code>.flac</code>, <code>.m4a</code>, <code>.mp3</code>, <code>.aac</code>, or <code>.mp4</code> files above, or add curated reference metadata to test playlist workflows.</p>
+            <button class="btn primary" type="button" data-load-sample="1">Load sample tracks</button>
+          </div>
+
+          <div id="lib-table-wrap" class="table-wrap" hidden>
+            <table id="lib-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Artist</th>
+                  <th>Format</th>
+                  <th>Size</th>
+                  <th>Source</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
           </div>
         </div>
       </section>
 
-      <!-- STEP 5: SYNC -->
-      <section id="tab-sync" class="panel">
-        <h2>Sync or export job</h2>
-        <p class="what-line">On desktop Chrome or Edge, copy audio files straight into a dedicated folder on <code>MUSIC</code> with SHA-256 readback verification. On other browsers, export <code>be6-job.json</code> and run <code>be6 job import ./be6-job.json</code>.</p>
+      <!-- 03: PLAYLISTS -->
+      <section id="view-playlists" class="view" aria-label="Playlists">
+        <header class="view-header">
+          <div>
+            <h1>Playlists</h1>
+            <p class="subtitle">Import <code>.m3u8</code> or portable <code>.json</code> playlists and configure edition-safe quality policies and USB destination paths.</p>
+          </div>
+          <div class="btn-group">
+            <button id="sample-pl-btn" class="btn primary" type="button">Load sample playlist</button>
+            <label class="btn" style="cursor:pointer;">
+              Import M3U8 / JSON
+              <input id="pl-file" type="file" accept=".m3u,.m3u8,.json" hidden>
+            </label>
+          </div>
+        </header>
 
-        <div class="row">
-          <button id="export-job-btn" class="primary" type="button">Export job file</button>
-          <button id="sync-folder-btn" class="secondary" type="button">Copy to music folder</button>
-          <input id="audio-files" type="file" multiple accept=".m4a,.flac,.mp3,.aac,.mp4,.wav" style="display:none">
-        </div>
+        <div class="view-body">
+          <div class="split-grid">
+            <div class="card" style="padding:14px;">
+              <div class="card-title-row">
+                <span class="card-title">Saved playlists</span>
+                <button id="new-pl-btn" class="btn sm" type="button">+ New</button>
+              </div>
+              <div id="pl-sidebar-list" class="pl-list"></div>
+            </div>
 
-        <pre id="sync-log" class="log">Ready. Local audio never leaves this device.</pre>
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <div class="card">
+                <div class="card-title-row">
+                  <span class="card-title">Playlist settings</span>
+                  <button class="btn primary sm" type="button" data-go="sync">Send to Sync &amp; Verify →</button>
+                </div>
+                <div class="form-row">
+                  <label class="field" style="flex:1; min-width:170px;">Playlist name
+                    <input id="pl-name" type="text" value="RoadTrip">
+                  </label>
+                  <label class="field">Quality policy
+                    <select id="pl-pref">
+                      <option value="atmos-preferred">Atmos preferred</option>
+                      <option value="atmos-only">Atmos only</option>
+                      <option value="stereo">Stereo (FLAC preferred)</option>
+                    </select>
+                  </label>
+                  <label class="field">Drive profile
+                    <select id="pl-profile">
+                      <option value="be6-dual">Dual partition (DASHCAM + MUSIC)</option>
+                      <option value="music-only">Music only (FAT32)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
 
-        <div class="panel-footer">
-          <button class="secondary" type="button" data-next="review">Back</button>
-          <button class="primary" type="button" data-next="tests">Open vehicle tests</button>
+              <div id="pl-empty" class="empty-state">
+                <h3>No tracks queued yet</h3>
+                <p>Import a playlist file, add items from Discover or Library, or load the sample playlist to verify destination paths and export a job bundle.</p>
+                <button class="btn primary" type="button" data-load-sample="1">Load sample playlist</button>
+              </div>
+
+              <div id="pl-table-wrap" class="table-wrap" hidden>
+                <table id="pl-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Artist</th>
+                      <th>Title</th>
+                      <th>Format</th>
+                      <th>Destination on MUSIC</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- VEHICLE TESTS -->
-      <section id="tab-tests" class="panel">
-        <h2>Vehicle playback tests</h2>
-        <p class="what-line">Record what the BE 6 actually lists and plays while parked at the front center console media port, grouped by firmware version.</p>
+      <!-- 04: DOWNLOADS -->
+      <section id="view-downloads" class="view" aria-label="Downloads">
+        <header class="view-header">
+          <div>
+            <h1>Downloads</h1>
+            <p class="subtitle">Track preparation queue and strict E-AC-3 JOC verification checklist. Local PWA never downloads copyrighted streams directly.</p>
+          </div>
+          <div class="btn-group">
+            <button id="dl-pause-all-btn" class="btn" type="button">Pause all</button>
+            <button id="dl-clear-done-btn" class="btn" type="button">Clear ready</button>
+          </div>
+        </header>
 
-        <div class="row">
-          <label>Vehicle
-            <input id="tst-veh" value="BE 6 Launch Edition">
-          </label>
-          <label>Firmware
-            <input id="tst-fw" placeholder="e.g. AdrenoX-1.2">
-          </label>
-          <label>Test track
-            <select id="tst-code">
-              <option value="01">01 Stereo MP3</option>
-              <option value="02">02 Stereo AAC in MP4</option>
-              <option value="03">03 E-AC-3 JOC Atmos (768 kbps)</option>
-              <option value="03b">03b FLAC 16/44.1 and 24/96</option>
-              <option value="04">04 Non-Atmos surround control</option>
-              <option value="05">05 Numbered folder and M3U8</option>
-            </select>
-          </label>
-          <label>Observed result
-            <select id="tst-status">
-              <option value="missing">missing</option>
-              <option value="visible">visible</option>
-              <option value="playable">playable</option>
-              <option value="atmos-indicated">atmos-indicated</option>
-            </select>
-          </label>
-          <button id="save-tst-btn" class="primary" type="button">Save result</button>
-          <button id="export-tst-btn" class="secondary" type="button">Export results</button>
+        <div class="view-body">
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <div class="kpi-label">Queued items</div>
+              <div id="dl-kpi-queued" class="kpi-val">0</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Ready locally</div>
+              <div id="dl-kpi-ready" class="kpi-val ok">0</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Needs local file</div>
+              <div id="dl-kpi-needs" class="kpi-val warn">0</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Strict Atmos gate</div>
+              <div class="kpi-val accent">E-AC-3 JOC</div>
+            </div>
+          </div>
+
+          <div id="dl-empty" class="empty-state">
+            <h3>Queue is clear</h3>
+            <p>Add tracks from Discover or import a playlist to track which files are ready locally and which need matching files on disk.</p>
+            <button class="btn" type="button" data-go="discover">Browse Discover</button>
+          </div>
+
+          <div id="dl-table-wrap" class="table-wrap" hidden>
+            <table id="dl-table">
+              <thead>
+                <tr>
+                  <th>Track</th>
+                  <th>Target format</th>
+                  <th>Status</th>
+                  <th>Progress</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <ul class="safety-list">
+            <li><strong>CLI inspection:</strong> Run <code>be6 library scan &lt;folder&gt;</code> to verify true Dolby Atmos E-AC-3 JOC via <code>ffprobe</code> before syncing.</li>
+            <li><strong>Rights validation:</strong> Use <code>be6 sources import</code> or <code>be6 torrent-check</code> to verify approved local sources.</li>
+          </ul>
         </div>
+      </section>
 
-        <table id="tst-table">
-          <thead>
-            <tr><th>Firmware</th><th>Test</th><th>Observed result</th><th>Recorded</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+      <!-- 05: USB DRIVE -->
+      <section id="view-usb" class="view" aria-label="USB Drive">
+        <header class="view-header">
+          <div>
+            <h1>USB Drive</h1>
+            <p class="subtitle">Preview MBR dual-partition geometry for simultaneous dashcam recording (<code>DASHCAM</code> exFAT) and Harman Kardon music playback (<code>MUSIC</code> FAT32).</p>
+          </div>
+          <div class="seg-group" role="group" aria-label="USB layout mode">
+            <button class="seg-btn active" type="button" data-usb-mode="dual">Custom dual layout</button>
+            <button class="seg-btn" type="button" data-usb-mode="existing">Use existing drive</button>
+          </div>
+        </header>
+
+        <div class="view-body">
+          <div class="card">
+            <div class="form-row">
+              <label class="field">Drive capacity (GB)
+                <input id="drv-cap" type="number" min="8" max="2000" value="256">
+              </label>
+              <label class="field">Dashcam size (GB)
+                <input id="cam-gb" type="number" min="1.5" max="2.0" step="0.1" value="2.0">
+              </label>
+              <label class="field">Sector size
+                <select id="sector-size">
+                  <option value="512">512 bytes</option>
+                  <option value="4096">4096 bytes</option>
+                </select>
+              </label>
+              <button id="calc-layout-btn" class="btn primary" type="button">Update preview</button>
+            </div>
+          </div>
+
+          <div class="partition-ruler" aria-label="USB partition diagram">
+            <div class="ruler-caption">
+              <span>Before</span>
+              <span>Unmodified in browser preview</span>
+            </div>
+            <div class="viz-bar">
+              <div class="viz-seg seg-raw" style="width:100%">Existing USB volumes</div>
+            </div>
+
+            <div class="ruler-caption" style="margin-top:16px;">
+              <span id="viz-after-label">After (guide preset)</span>
+              <span id="viz-scheme-label">MBR dual partition</span>
+            </div>
+            <div class="viz-bar">
+              <div id="viz-cam" class="viz-seg seg-cam" style="width:20%">DASHCAM 2.0 GB exFAT</div>
+              <div id="viz-music" class="viz-seg seg-music" style="width:80%">MUSIC 254.0 GB FAT32</div>
+            </div>
+            <div class="ruler-ticks">
+              <span>0 GB</span>
+              <span>exFAT 128 KiB clusters</span>
+              <span>FAT32 32 KiB clusters</span>
+              <span id="ruler-end">256 GB</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="layout-table">
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Label</th>
+                  <th>Size</th>
+                  <th>Filesystem</th>
+                  <th>Cluster size</th>
+                  <th>Sectors / cluster</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <ul class="safety-list">
+            <li><strong>Browser safety guarantee:</strong> This page never erases or formats a drive. Destructive partitioning requires the signed desktop helper or <code>be6 drive apply</code>.</li>
+            <li><strong>No silent exFAT substitution:</strong> <code>MUSIC</code> stays FAT32 with 32 KiB clusters for BE 6 head-unit compatibility.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 06: SYNC & VERIFY -->
+      <section id="view-sync" class="view" aria-label="Sync and Verify">
+        <header class="view-header">
+          <div>
+            <h1>Sync &amp; Verify</h1>
+            <p class="subtitle">Review pre-flight safety guards, copy local audio straight into a folder on <code>MUSIC</code> with SHA-256 readback, or export a portable <code>be6-job.json</code> handoff.</p>
+          </div>
+          <div class="btn-group">
+            <button id="export-job-btn" class="btn" type="button">Export sync job (PWA)</button>
+            <button id="sync-folder-btn" class="btn primary" type="button">Start sync</button>
+            <input id="audio-files" type="file" multiple accept=".m4a,.flac,.mp3,.aac,.mp4,.wav" hidden>
+          </div>
+        </header>
+
+        <div class="view-body">
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <div class="kpi-label">Tracks queued</div>
+              <div id="rev-count" class="kpi-val">0</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Quality policy</div>
+              <div id="rev-pref" class="kpi-val" style="font-size:15px;">atmos-preferred</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Drive profile</div>
+              <div id="rev-profile" class="kpi-val" style="font-size:15px;">be6-dual</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Blocked unsafe paths</div>
+              <div id="rev-blocked" class="kpi-val ok">0</div>
+            </div>
+          </div>
+
+          <ul class="safety-list">
+            <li><strong>Existing files preserved:</strong> Conflicting filenames are skipped instead of overwritten or deleted.</li>
+            <li><strong>Dashcam protection:</strong> Any destination pointing inside <code>DASHCAM/</code> or containing <code>..</code> is automatically rejected.</li>
+            <li><strong>FAT32 cluster rounding:</strong> Actual disk usage rounds each file up to 32 KiB clusters.</li>
+            <li><strong>Clean handoff file:</strong> Exported <code>be6-job.json</code> excludes credentials, absolute paths, and erase authorization.</li>
+          </ul>
+
+          <div class="card">
+            <div class="card-title-row">
+              <span class="card-title">Verification log</span>
+              <span class="mono" style="font-size:11.5px; color:var(--text-muted);">be6 job import ./be6-job.json</span>
+            </div>
+            <pre id="sync-log" class="log">Ready. Local audio never leaves this device.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07: PLAYBACK TEST -->
+      <section id="view-tests" class="view" aria-label="Playback Test">
+        <header class="view-header">
+          <div>
+            <h1>Playback Test</h1>
+            <p class="subtitle">Record what the Mahindra BE 6 lists and plays while parked at the front center console media port, grouped by firmware version.</p>
+          </div>
+          <div class="btn-group">
+            <button id="export-tst-btn" class="btn" type="button">Export results</button>
+          </div>
+        </header>
+
+        <div class="view-body">
+          <div class="card">
+            <div class="form-row">
+              <label class="field">Vehicle
+                <input id="tst-veh" type="text" value="BE 6 Launch Edition">
+              </label>
+              <label class="field">Firmware
+                <input id="tst-fw" type="text" placeholder="e.g. AdrenoX-1.2">
+              </label>
+              <label class="field">Test track
+                <select id="tst-code">
+                  <option value="01">01 Stereo MP3</option>
+                  <option value="02">02 Stereo AAC in MP4</option>
+                  <option value="03">03 E-AC-3 JOC Atmos (768 kbps)</option>
+                  <option value="03b">03b FLAC 16/44.1 and 24/96</option>
+                  <option value="04">04 Non-Atmos surround control</option>
+                  <option value="05">05 Numbered folder and M3U8</option>
+                </select>
+              </label>
+              <label class="field">Observed result
+                <select id="tst-status">
+                  <option value="missing">missing</option>
+                  <option value="visible">visible</option>
+                  <option value="playable">playable</option>
+                  <option value="atmos-indicated">atmos-indicated</option>
+                </select>
+              </label>
+              <button id="save-tst-btn" class="btn primary" type="button">Save result</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title-row">
+              <span class="card-title">Quick vehicle checklist</span>
+              <span id="tst-summary-pill" class="pill">0 / 6 recorded</span>
+            </div>
+            <div id="tst-checklist" class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Scenario</th>
+                    <th>Latest result</th>
+                    <th>Quick mark</th>
+                  </tr>
+                </thead>
+                <tbody id="tst-checklist-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="tst-table">
+              <thead>
+                <tr>
+                  <th>Firmware</th>
+                  <th>Test</th>
+                  <th>Observed result</th>
+                  <th>Recorded</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 08: AUDIO PACK IMPORT -->
+      <section id="view-pack" class="view" aria-label="Audio Pack Import">
+        <header class="view-header">
+          <div>
+            <h1>Audio Pack Import</h1>
+            <p class="subtitle">Verify all 11 split archive parts (<code>BE6_Audio.7z.001</code> to <code>.011</code>) locally before extraction. Nothing is uploaded.</p>
+          </div>
+          <label class="btn primary" style="cursor:pointer;">
+            Select folder / archive parts
+            <input id="pack-files" type="file" multiple hidden>
+          </label>
+        </header>
+
+        <div class="view-body">
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <div class="kpi-label">Parts expected</div>
+              <div class="kpi-val">11</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Parts present</div>
+              <div id="pack-kpi-present" class="kpi-val ok">0</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Missing</div>
+              <div id="pack-kpi-missing" class="kpi-val warn">11</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">Size mismatch</div>
+              <div id="pack-kpi-bad" class="kpi-val err">0</div>
+            </div>
+          </div>
+
+          <div id="pack-empty" class="empty-state">
+            <h3>No archive files selected</h3>
+            <p>Keep all eleven parts in one folder and select them above to check for missing or truncated files. Skip this step if you only plan to sync custom playlists.</p>
+          </div>
+
+          <div id="pack-table-wrap" class="table-wrap" hidden>
+            <table id="pack-table">
+              <thead>
+                <tr>
+                  <th>Part</th>
+                  <th>Filename</th>
+                  <th>Expected size</th>
+                  <th>Actual size</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-title">CLI extraction &amp; reconcile command</div>
+            <p class="card-sub" style="margin-top:4px;">After checking sizes here, extract locally with 7-Zip or run <code>be6 pack import ./BE6_Audio.7z.001</code> to inspect every track with <code>ffprobe</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 09: SETTINGS -->
+      <section id="view-settings" class="view" aria-label="Settings">
+        <header class="view-header">
+          <div>
+            <h1>Settings</h1>
+            <p class="subtitle">Local PWA and BE 6 Audio workspace preferences. Saved automatically on this device.</p>
+          </div>
+          <span id="settings-saved-pill" class="pill ok">Saved locally</span>
+        </header>
+
+        <div class="view-body">
+          <div class="settings-grid">
+            <nav class="pref-nav" aria-label="Preference categories">
+              <a class="pref-link active" href="#sec-appearance">Appearance</a>
+              <a class="pref-link" href="#sec-quality">Audio quality</a>
+              <a class="pref-link" href="#sec-usb-defaults">USB profiles</a>
+              <a class="pref-link" href="#sec-privacy">Safety &amp; privacy</a>
+              <a class="pref-link" href="#sec-about">About</a>
+            </nav>
+
+            <div style="display:flex; flex-direction:column; gap:18px;">
+              <div id="sec-appearance" class="pref-group">
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">Appearance theme</div>
+                    <div class="pref-desc">Switch between Night Drive carbon-graphite dark mode and warm alabaster light mode.</div>
+                  </div>
+                  <div class="seg-group" role="group" aria-label="Theme">
+                    <button class="seg-btn active" type="button" data-set-theme="dark">Dark</button>
+                    <button class="seg-btn" type="button" data-set-theme="light">Light</button>
+                  </div>
+                </div>
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">First-time setup guide</div>
+                    <div class="pref-desc">Re-open the welcome screen to choose a starting flow.</div>
+                  </div>
+                  <button class="btn" type="button" data-open-setup="1">Open setup</button>
+                </div>
+              </div>
+
+              <div id="sec-quality" class="pref-group">
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">Default quality policy</div>
+                    <div class="pref-desc">Applied when creating new playlists or exporting <code>be6-job.json</code>.</div>
+                  </div>
+                  <select id="set-default-pref">
+                    <option value="atmos-preferred">Atmos preferred</option>
+                    <option value="atmos-only">Atmos only</option>
+                    <option value="stereo">Stereo (FLAC preferred)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="sec-usb-defaults" class="pref-group">
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">Default drive profile</div>
+                    <div class="pref-desc">Dual partition keeps a 2 GB exFAT <code>DASHCAM</code> volume alongside FAT32 <code>MUSIC</code>.</div>
+                  </div>
+                  <select id="set-default-profile">
+                    <option value="be6-dual">Dual partition (DASHCAM + MUSIC)</option>
+                    <option value="music-only">Music only (FAT32)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="sec-privacy" class="pref-group">
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">Local-only storage</div>
+                    <div class="pref-desc">Audio files, credentials, and erase flags are never uploaded or embedded in exported jobs.</div>
+                  </div>
+                  <button id="export-state-btn" class="btn" type="button">Export local data</button>
+                </div>
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">Reset browser workspace</div>
+                    <div class="pref-desc">Clears saved playlists, theme preference, and recorded vehicle playback tests.</div>
+                  </div>
+                  <button id="reset-data-btn" class="btn danger" type="button">Reset data</button>
+                </div>
+              </div>
+
+              <div id="sec-about" class="pref-group">
+                <div class="pref-row">
+                  <div>
+                    <div class="pref-title">BE 6 Audio (PWA)</div>
+                    <div class="pref-desc">Zero-build offline web companion for Mahindra BE 6 (16-speaker Harman Kardon). Rules mirror <code>crates/be6-rules</code>.</div>
+                  </div>
+                  <span class="pill">v2 · Stitch</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   </div>
 
-  <!-- FIRST-RUN GUIDED TUTORIAL -->
-  <div id="tour-overlay" class="tour-overlay" role="dialog" aria-modal="true" aria-labelledby="tour-title" hidden>
-    <div class="tour-card">
-      <div class="tour-head">
-        <span id="tour-step-badge" class="tour-step-label">Step 1 of 6</span>
-        <button id="tour-skip-btn" class="link-btn" type="button">Skip guide</button>
-      </div>
-      <h3 id="tour-title">Welcome to BE 6 USB Music</h3>
-      <p id="tour-body">This short guide shows what each screen does. Your audio stays on your device, and nothing is ever formatted without preview and confirmation.</p>
-      <div id="tour-dots" class="tour-dots" aria-hidden="true"></div>
-      <div class="tour-actions">
-        <button id="tour-prev-btn" class="secondary" type="button">Back</button>
-        <button id="tour-next-btn" class="primary" type="button">Next</button>
-      </div>
+  <!-- 10: FIRST-TIME SETUP OVERLAY -->
+  <div id="setup-overlay" class="setup-overlay" role="dialog" aria-modal="true" aria-labelledby="setup-heading" hidden>
+    <div class="setup-inner">
+      <header class="setup-header">
+        <div class="brand-link" style="cursor:default;">
+          <svg class="brand-mark" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="15" height="15" rx="2"></rect>
+            <circle cx="10" cy="10" r="4"></circle>
+            <circle cx="10" cy="10" r="1" fill="currentColor"></circle>
+          </svg>
+          <span>BE 6 Audio</span>
+        </div>
+        <div class="btn-group">
+          <span class="setup-spec">16-SPEAKER HARMAN KARDON · 7.1.4</span>
+          <button id="setup-theme-btn" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <circle cx="8" cy="8" r="3.2"></circle>
+              <path d="M8 1.5v1.3M8 13.2v1.3M1.5 8h1.3M13.2 8h1.3M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="setup-main">
+        <div>
+          <div class="eyebrow">Mahindra BE 6 · In-Vehicle Music Preparation</div>
+          <h1 id="setup-heading" class="setup-title">Prepare your first drive.</h1>
+          <p class="setup-sub">Your music stays on your device.</p>
+          <p class="setup-desc">Organize Dolby Atmos and lossless tracks, preview a dual-partition USB drive for simultaneous dashcam recording, and verify playback before stepping into the cabin.</p>
+
+          <div class="setup-choices">
+            <button class="choice-card featured" type="button" data-setup-go="usb">
+              <div>
+                <div class="choice-title">Connect a USB drive</div>
+                <div class="choice-desc">Use an existing formatted drive or preview a new dual-partition layout</div>
+              </div>
+              <span class="choice-arrow">Recommended →</span>
+            </button>
+
+            <button class="choice-card" type="button" data-setup-go="pack">
+              <div>
+                <div class="choice-title">Import my music</div>
+                <div class="choice-desc">Verify an 11-part BE 6 audio pack or scan your local collection</div>
+              </div>
+              <span class="choice-arrow">Import →</span>
+            </button>
+
+            <button class="choice-card" type="button" data-setup-go="discover">
+              <div>
+                <div class="choice-title">Explore the library</div>
+                <div class="choice-desc">Continue without connecting a drive and browse reference tracks</div>
+              </div>
+              <span class="choice-arrow">Browse →</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setup-art" aria-hidden="true">
+          <svg width="420" height="200" viewBox="0 0 440 220" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%; max-width:420px;">
+            <line x1="20" y1="172" x2="420" y2="172" stroke="var(--border-strong)" stroke-width="1"></line>
+            <path d="M46 146 L52 114 L92 104 L158 68 C196 62, 256 64, 304 82 L374 108 L394 134 L388 152 L352 152 A32 32 0 0 0 288 152 L152 152 A32 32 0 0 0 88 152 L46 152 Z" stroke="var(--text)" stroke-width="1.5" fill="var(--surface)"></path>
+            <path d="M164 74 C202 68, 252 70, 294 86" stroke="var(--accent)" stroke-width="1.75" stroke-linecap="round"></path>
+            <circle cx="120" cy="152" r="24" stroke="var(--text)" stroke-width="1.5" fill="var(--bg)"></circle>
+            <circle cx="120" cy="152" r="9" stroke="var(--outline)" stroke-width="1"></circle>
+            <circle cx="320" cy="152" r="24" stroke="var(--text)" stroke-width="1.5" fill="var(--bg)"></circle>
+            <circle cx="320" cy="152" r="9" stroke="var(--outline)" stroke-width="1"></circle>
+            <path d="M52 119 L74 114" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"></path>
+            <path d="M366 112 L386 118" stroke="var(--text-muted)" stroke-width="1.5" stroke-linecap="round"></path>
+            <path d="M196 106 Q220 92 244 106" stroke="var(--accent)" stroke-width="1.2" opacity="0.8"></path>
+            <path d="M204 114 Q220 104 236 114" stroke="var(--success)" stroke-width="1.2" opacity="0.85"></path>
+          </svg>
+          <span class="setup-art-caption">DASHCAM exFAT · MUSIC FAT32 · E-AC-3 JOC Verified</span>
+        </div>
+      </main>
+
+      <footer class="setup-footer">
+        <span>All browser previews are non-destructive. Press <code>Esc</code> to skip.</span>
+        <button id="setup-skip-btn" class="btn ghost sm" type="button">Continue without connecting a drive →</button>
+      </footer>
     </div>
   </div>
+
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
 
   <script src="./app.js"></script>
 </body>

@@ -1,5 +1,5 @@
 // Service worker: caches app shell ONLY. Never caches local audio or secrets.
-const CACHE_NAME = "be6-usb-shell-v1";
+const CACHE_NAME = "be6-audio-shell-v2";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

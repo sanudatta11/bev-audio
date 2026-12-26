@@ -1,11 +1,11 @@
 {
-  "name": "BE 6 USB Music",
-  "short_name": "BE6 USB",
-  "description": "Plan playlists, preview DASHCAM + MUSIC layouts, sync to a MUSIC folder, or hand off portable jobs to the BE 6 CLI/desktop app.",
+  "name": "BE 6 Audio",
+  "short_name": "BE 6 Audio",
+  "description": "Local-first music library manager and USB preparation utility for the Mahindra BE 6 (16-speaker Harman Kardon).",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0c0f14",
-  "theme_color": "#0c0f14",
+  "background_color": "#101112",
+  "theme_color": "#101112",
   "icons": [
     {
       "src": "./icon.svg",
