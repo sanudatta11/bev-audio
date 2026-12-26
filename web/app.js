@@ -109,7 +109,7 @@
     tourTitle.textContent = step.title;
     tourBody.textContent = step.body;
     tourPrev.disabled = tourIndex === 0;
-    tourNext.textContent = tourIndex === TOUR_STEPS.length - 1 ? "Finish ✓" : "Next →";
+    tourNext.textContent = tourIndex === TOUR_STEPS.length - 1 ? "Finish" : "Next";
     tourDots.innerHTML = TOUR_STEPS.map((_, i) =>
       `<span class="tour-dot${i === tourIndex ? " active" : ""}"></span>`
     ).join("");
@@ -385,13 +385,15 @@
     const musicBytes = Math.max(0, totalBytes - camBytes - overhead);
 
     // Keep DASHCAM segment visually readable (min 12%) while reflecting relative size.
-    const camPct = Math.min(35, Math.max(20, Math.round((camBytes / Math.max(1, totalBytes)) * 100)));
+    const camPct = Math.min(35, Math.max(22, Math.round((camBytes / Math.max(1, totalBytes)) * 100)));
     const camEl = document.getElementById("viz-cam");
     const musicEl = document.getElementById("viz-music");
     camEl.style.width = `${camPct}%`;
-    camEl.textContent = `DASHCAM • ${(camBytes / 1e9).toFixed(1)} GB exFAT`;
+    camEl.textContent = `DASHCAM ${(camBytes / 1e9).toFixed(1)} GB exFAT`;
     musicEl.style.width = `${100 - camPct}%`;
-    musicEl.textContent = `MUSIC • ${(musicBytes / 1e9).toFixed(1)} GB FAT32 (32 KiB)`;
+    musicEl.textContent = `MUSIC ${(musicBytes / 1e9).toFixed(1)} GB FAT32`;
+    const rulerEnd = document.getElementById("ruler-end");
+    if (rulerEnd) rulerEnd.textContent = `${totalGb.toFixed(0)} GB`;
 
     const rows = [
       { order: 1, label: "DASHCAM", size: `${(camBytes / 1e9).toFixed(2)} GB`, fs: "exFAT", cluster: "128 KiB", spc: Math.floor((128 * 1024) / sector) },
