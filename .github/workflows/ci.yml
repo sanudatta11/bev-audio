@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-test:
+    name: Rust tests & WASM check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg & sqlite3 dev headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libsqlite3-dev
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run Rust workspace tests
+        run: cargo test --workspace -- --test-threads=1
+
+      - name: Check portable rules for WebAssembly
+        run: cargo check --target wasm32-unknown-unknown -p be6-rules
+
+  pwa-e2e:
+    name: PWA syntax & headless Chrome E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: browser-actions/setup-chrome@v1
+
+      - name: Run PWA static, parity & CDP E2E tests
+        run: |
+          node --check web/app.js
+          node --check web/sw.js
+          node tests/pwa_e2e.mjs
+
+  platform-check:
+    name: Build check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build be6 CLI (release)
+        run: cargo build --release --bin be6
+
+      - name: Build macOS helper (macOS only)
+        if: runner.os == 'macOS'
+        run: cargo build --release --bin be6-macos-helper

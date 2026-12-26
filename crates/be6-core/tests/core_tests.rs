@@ -94,21 +94,23 @@ fn drive_apply_validates_confirmation_fingerprint_and_geometry() {
     assert!(matches!(err, Be6Error::ConfirmationFailed(_)));
 
     // Silent exFAT substitution for MUSIC is caught and fails.
-    let mut sub_backend = MockDriveBackend::with_drives(vec![sample_usb_drive("disk4", 256_000_000_000, "session-1")]);
+    let mut sub_backend = MockDriveBackend::with_drives(vec![sample_usb_drive("disk4-apply-test", 256_000_000_000, "session-1")]);
+    let apply_plan = create_drive_plan(&db, &sub_backend, "disk4-apply-test", DriveProfile::Be6Dual, None, &[]).unwrap();
     sub_backend.simulate_exfat_substitution = true;
-    let err2 = apply_drive_plan(&db, &sub_backend, lock_dir.path(), &plan.plan_id, &plan.challenge_text).unwrap_err();
+    let err2 = apply_drive_plan(&db, &sub_backend, lock_dir.path(), &apply_plan.plan_id, &apply_plan.challenge_text).unwrap_err();
     assert!(matches!(err2, Be6Error::GeometryMismatch(_)));
-    assert_eq!(db.get_drive_plan(&plan.plan_id).unwrap().status, DrivePlanStatus::Failed);
+    assert_eq!(db.get_drive_plan(&apply_plan.plan_id).unwrap().status, DrivePlanStatus::Failed);
 
     // Changed connection session invalidates stale plan.
-    let stale_backend = MockDriveBackend::with_drives(vec![sample_usb_drive("disk4", 256_000_000_000, "session-2")]);
-    let p2 = create_drive_plan(&db, &backend, "disk4", DriveProfile::Be6Dual, None, &[]).unwrap();
+    let stale_backend = MockDriveBackend::with_drives(vec![sample_usb_drive("disk4-apply-test", 256_000_000_000, "session-2")]);
+    let ok_backend = MockDriveBackend::with_drives(vec![sample_usb_drive("disk4-apply-test", 256_000_000_000, "session-1")]);
+    let p2 = create_drive_plan(&db, &ok_backend, "disk4-apply-test", DriveProfile::Be6Dual, None, &[]).unwrap();
     let err3 = apply_drive_plan(&db, &stale_backend, lock_dir.path(), &p2.plan_id, &p2.challenge_text).unwrap_err();
     assert!(matches!(err3, Be6Error::StalePlan { .. }));
 
     // Happy path succeeds and verifies both volumes.
-    let p3 = create_drive_plan(&db, &backend, "disk4", DriveProfile::Be6Dual, None, &[]).unwrap();
-    let (applied, geom) = apply_drive_plan(&db, &backend, lock_dir.path(), &p3.plan_id, &p3.challenge_text).unwrap();
+    let p3 = create_drive_plan(&db, &ok_backend, "disk4-apply-test", DriveProfile::Be6Dual, None, &[]).unwrap();
+    let (applied, geom) = apply_drive_plan(&db, &ok_backend, lock_dir.path(), &p3.plan_id, &p3.challenge_text).unwrap();
     assert!(geom.ok);
     assert_eq!(applied.status, DrivePlanStatus::Applied);
 }

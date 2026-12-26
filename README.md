@@ -46,6 +46,11 @@ Run it directly in your browser, install it as a standalone app (PWA), or pair i
 
 ## How to Get Started
 
+### Downloads & Live Website
+
+- **Pre-built releases (macOS, Windows, Web PWA):** [GitHub Releases](https://github.com/sanudatta11/mahindra-be6-usb-music/releases/latest)
+- **Live web app (GitHub Pages):** `https://sanudatta11.github.io/mahindra-be6-usb-music/` *(when Pages is enabled for this repo)*
+
 ### 1. Launch the app locally
 
 Serve the `web/` folder over `localhost` (required for Service Worker installation and direct USB folder sync):

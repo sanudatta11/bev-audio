@@ -1,0 +1,158 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            archive: tar.gz
+            helper: true
+          - label: macos-x64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            archive: tar.gz
+            helper: true
+          - label: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+            helper: false
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build be6 CLI
+        run: cargo build --release --target ${{ matrix.target }} --bin be6
+
+      - name: Build be6-macos-helper (macOS only)
+        if: matrix.helper == true
+        run: cargo build --release --target ${{ matrix.target }} --bin be6-macos-helper
+
+      - name: Package macOS tar.gz
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          mkdir -p pkg dist
+          cp "target/${{ matrix.target }}/release/be6" pkg/
+          cp "target/${{ matrix.target }}/release/be6-macos-helper" pkg/
+          cp README.md LICENSE 2>/dev/null || true
+          tar -czf "dist/be6-${{ steps.meta.outputs.tag }}-${{ matrix.label }}.tar.gz" -C pkg .
+
+      - name: Package Windows zip
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path pkg, dist | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/be6.exe" pkg/
+          Copy-Item README.md pkg/
+          Compress-Archive -Path pkg/* -DestinationPath "dist/be6-${{ steps.meta.outputs.tag }}-${{ matrix.label }}.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.label }}
+          path: dist/*
+
+  package-web:
+    name: Package Web PWA
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Zip web/ PWA
+        run: |
+          mkdir -p dist
+          (cd web && zip -r "../dist/be6-audio-web-${{ steps.meta.outputs.tag }}.zip" .)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: dist/*
+
+  release:
+    name: Publish GitHub Release
+    needs: [build, package-web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "BE 6 Audio ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          body: |
+            ### Downloads
+            - **macOS (Apple Silicon):** `be6-${{ steps.meta.outputs.tag }}-macos-arm64.tar.gz` (`be6` CLI + `be6-macos-helper`)
+            - **macOS (Intel):** `be6-${{ steps.meta.outputs.tag }}-macos-x64.tar.gz` (`be6` CLI + `be6-macos-helper`)
+            - **Windows (x64):** `be6-${{ steps.meta.outputs.tag }}-windows-x64.zip` (`be6.exe` CLI)
+            - **Web PWA:** `be6-audio-web-${{ steps.meta.outputs.tag }}.zip` (zero-build offline web app)
+            - **Checksums:** `SHA256SUMS.txt`
+
+            > **Note:** Pre-built CLI binaries are currently **unsigned** (no Apple Developer ID or Windows Authenticode certificate configured yet). `be6-macos-helper --execute` remains guarded.
+          files: dist/*

@@ -189,6 +189,23 @@ For debugging, screenshots, and QA, `web/index.html` supports query parameters:
 
 ---
 
+## CI & Release Process
+
+Three GitHub Actions workflows live in `.github/workflows/`:
+
+- **`ci.yml`** — Runs on pushes and pull requests to `main`: Rust workspace tests (with `ffmpeg`), `wasm32-unknown-unknown` check on `be6-rules`, Node syntax + headless Chrome CDP E2E (`tests/pwa_e2e.mjs`), and release compile checks on macOS and Windows.
+- **`deploy-web.yml`** — Deploys the zero-build `web/` PWA to GitHub Pages whenever `web/**` changes on `main`. *(Note: GitHub Pages on private repos requires GitHub Pro/Team or making the repo public; alternatively, deploy `web/` to Cloudflare Pages.)*
+- **`release.yml`** — Triggered by `v*` tags (or manual `workflow_dispatch`): builds macOS (`arm64` & `x64`, `be6` + `be6-macos-helper`), Windows (`x64`, `be6.exe`), and Web PWA zip, computes `SHA256SUMS.txt`, and publishes a GitHub Release.
+
+To cut a new release:
+
+```sh
+git tag -a v0.1.0 -m "BE 6 Audio v0.1.0"
+git push origin v0.1.0
+```
+
+---
+
 ## Contributing Workflow
 
 1. Fork or branch from `main` using a descriptive branch name (e.g., `feat/playlist-drag-sort` or `fix/usb-cluster-label`).
