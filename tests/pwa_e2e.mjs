@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 
@@ -110,11 +111,12 @@ const MIME = {
 
 function findChrome() {
   const candidates = [
+    process.env.CHROME_PATH,
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/usr/bin/google-chrome",
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser"
-  ];
+  ].filter(Boolean);
   return candidates.find((p) => fs.existsSync(p)) || null;
 }
 
@@ -142,10 +144,16 @@ async function runBrowserE2E() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   const cdpPort = 19222 + Math.floor(Math.random() * 400);
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "be6-cdp-"));
   const chrome = spawn(chromePath, [
     "--headless=new",
     "--no-sandbox",
     "--disable-gpu",
+    "--disable-dev-shm-usage",
+    "--no-first-run",
+    "--no-default-browser-check",
+    `--user-data-dir=${userDataDir}`,
+    "--remote-debugging-address=127.0.0.1",
     `--remote-debugging-port=${cdpPort}`,
     "--window-size=1440,900",
     `http://127.0.0.1:${port}/`
@@ -300,6 +308,7 @@ async function runBrowserE2E() {
   } finally {
     chrome.kill("SIGTERM");
     server.close();
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch {}
   }
 }
 

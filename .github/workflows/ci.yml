@@ -46,9 +46,12 @@ jobs:
         with:
           node-version: 22
 
-      - uses: browser-actions/setup-chrome@v1
+      - id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
 
       - name: Run PWA static, parity & CDP E2E tests
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: |
           node --check web/app.js
           node --check web/sw.js

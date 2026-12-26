@@ -8,6 +8,7 @@ use crate::safety::{path_is_inside, sectors_per_cluster_for_fs, DeviceLock};
 use crate::{DASHCAM_CLUSTER_BYTES, DASHCAM_DEFAULT_BYTES, DASHCAM_MAX_BYTES, DASHCAM_MIN_BYTES, MUSIC_CLUSTER_BYTES};
 use chrono::Utc;
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "macos")]
 use std::process::Command;
 use uuid::Uuid;
 
