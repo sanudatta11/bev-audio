@@ -1,0 +1,11 @@
+[package]
+name = "be6-rules"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Portable BE 6 USB Music planning, matching, naming, and job validation rules (native + WASM)"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+unicode-normalization.workspace = true

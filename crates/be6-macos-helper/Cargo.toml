@@ -1,0 +1,15 @@
+[package]
+name = "be6-macos-helper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Validated macOS privileged disk-preparation helper for BE 6 USB Music"
+
+[[bin]]
+name = "be6-macos-helper"
+path = "src/main.rs"
+
+[dependencies]
+be6-core = { path = "../be6-core" }
+serde.workspace = true
+serde_json.workspace = true

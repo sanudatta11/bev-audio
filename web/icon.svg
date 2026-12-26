@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="28" fill="#0c0f14"/>
+  <rect x="14" y="14" width="100" height="100" rx="20" fill="none" stroke="#ff3b30" stroke-width="4"/>
+  <text x="64" y="72" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="38" fill="#f5f7fa">BE6</text>
+  <text x="64" y="96" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="600" font-size="14" letter-spacing="3" fill="#ff3b30">USB</text>
+</svg>

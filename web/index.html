@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BE 6 USB Music — Planner &amp; PWA</title>
+  <meta name="theme-color" content="#0c0f14">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./icon.svg" alt="BE6" width="36" height="36">
+      <div>
+        <h1>BE 6 USB Music</h1>
+        <small>Update 0.1 • Browser planner &amp; installable PWA</small>
+      </div>
+    </div>
+    <div>
+      <span id="cap-badge" class="badge">Checking browser capabilities…</span>
+      <button id="install-btn" class="secondary" style="display:none;margin-left:8px;">Install App</button>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs">
+      <button class="active" data-tab="playlist">Playlist &amp; Sync</button>
+      <button data-tab="layout">Drive Layout Preview</button>
+      <button data-tab="pack">11-Part Pack Check</button>
+      <button data-tab="tests">BE 6 Vehicle Tests</button>
+    </nav>
+
+    <section id="tab-playlist" class="panel active">
+      <h2>Playlist &amp; Folder Sync</h2>
+      <p class="hint">
+        Import an M3U8 or portable JSON playlist. On desktop Chrome/Edge you can copy directly to a dedicated music folder on <code>MUSIC</code> (DASHCAM folders are blocked). On other browsers, export a portable <code>be6-job.json</code> and run <code>be6 job import ./be6-job.json</code>.
+      </p>
+      <div class="row">
+        <label>Playlist Name
+          <input id="pl-name" value="RoadTrip">
+        </label>
+        <label>Quality Policy
+          <select id="pl-pref">
+            <option value="atmos-preferred">Atmos preferred</option>
+            <option value="atmos-only">Atmos only (no downgrade)</option>
+            <option value="stereo">Stereo (FLAC preferred)</option>
+          </select>
+        </label>
+        <label>Target Profile
+          <select id="pl-profile">
+            <option value="be6-dual">BE 6 Dual (DASHCAM + MUSIC)</option>
+            <option value="music-only">Music only (FAT32)</option>
+          </select>
+        </label>
+        <label>Import M3U8 / JSON
+          <input id="pl-file" type="file" accept=".m3u,.m3u8,.json">
+        </label>
+      </div>
+      <div class="row">
+        <button id="export-job-btn" class="primary">Export be6-job.json</button>
+        <button id="sync-folder-btn" class="secondary">Select MUSIC Folder &amp; Copy Selected Audio</button>
+        <input id="audio-files" type="file" multiple accept=".m4a,.flac,.mp3,.aac,.mp4,.wav" style="display:none">
+      </div>
+      <table id="pl-table">
+        <thead><tr><th>#</th><th>Artist</th><th>Title</th><th>Relative Destination</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <pre id="sync-log" class="log">Ready. No audio files leave your device.</pre>
+    </section>
+
+    <section id="tab-layout" class="panel">
+      <h2>DASHCAM + MUSIC Layout Preview</h2>
+      <p class="hint">Preview only. Formatting and erasing require local confirmation in the desktop app or <code>be6</code> CLI. Installing the PWA does not grant disk privileges.</p>
+      <div class="row">
+        <label>Drive Capacity (GB)
+          <input id="drv-cap" type="number" min="8" max="2000" value="256">
+        </label>
+        <label>DASHCAM Size (GB, 1.5–2.0)
+          <input id="cam-gb" type="number" min="1.5" max="2.0" step="0.1" value="2.0">
+        </label>
+        <label>Logical Sector Size
+          <select id="sector-size">
+            <option value="512">512 bytes</option>
+            <option value="4096">4096 bytes</option>
+          </select>
+        </label>
+        <button id="calc-layout-btn" class="primary">Preview Layout</button>
+      </div>
+      <table id="layout-table">
+        <thead><tr><th>Order</th><th>Label</th><th>Size</th><th>Filesystem</th><th>Cluster</th><th>Sectors / Cluster</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="tab-pack" class="panel">
+      <h2>11-Part Archive Check</h2>
+      <p class="hint">Checks selected filenames, sequence, and sizes for <code>BE6_Audio.7z.001</code>–<code>.011</code> locally without staging the ~109 GB archive in browser storage. Extract locally using 7-Zip or <code>be6 pack import</code>.</p>
+      <div class="row">
+        <label>Select archive files
+          <input id="pack-files" type="file" multiple>
+        </label>
+      </div>
+      <table id="pack-table">
+        <thead><tr><th>Part</th><th>Filename</th><th>Expected (~)</th><th>Actual</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="tab-tests" class="panel">
+      <h2>BE 6 Vehicle Compatibility Log</h2>
+      <p class="hint">Stored locally in your browser. Export your profile JSON to share or archive results by firmware version.</p>
+      <div class="row">
+        <label>Vehicle <input id="tst-veh" value="BE 6 Launch Edition"></label>
+        <label>Firmware <input id="tst-fw" placeholder="e.g. AdrenoX-1.x"></label>
+        <label>Test
+          <select id="tst-code">
+            <option value="01">01 • Known-good stereo MP3</option>
+            <option value="02">02 • Stereo AAC in MP4</option>
+            <option value="03">03 • E-AC-3 JOC in M4A (768 kbps)</option>
+            <option value="03b">03b • FLAC 16/44.1 &amp; 24/96</option>
+            <option value="04">04 • Non-Atmos surround control</option>
+            <option value="05">05 • Numbered folder &amp; M3U8</option>
+          </select>
+        </label>
+        <label>Status
+          <select id="tst-status">
+            <option value="missing">missing</option>
+            <option value="visible">visible</option>
+            <option value="playable">playable</option>
+            <option value="atmos-indicated">atmos-indicated</option>
+          </select>
+        </label>
+        <button id="save-tst-btn" class="primary">Record</button>
+        <button id="export-tst-btn" class="secondary">Export Profile JSON</button>
+      </div>
+      <table id="tst-table">
+        <thead><tr><th>Firmware</th><th>Code</th><th>Status</th><th>Recorded</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
