@@ -264,11 +264,12 @@ async function runBrowserE2E() {
     const testRows = await evalJs("document.querySelectorAll('#tst-table tbody tr').length");
     assert.equal(testRows, 1, "Playback test row should be recorded");
 
-    // H. Music service link parsing (Spotify, Apple Music, optional Amazon Music)
+    // H. Music service link parsing (Spotify, Apple Music, YouTube Music, optional Amazon Music)
     await evalJs("document.querySelector('.nav-item[data-view=\"playlists\"]').click()");
     for (const [sampleUrl, expectedLabel] of [
       ["https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=dropme", "Spotify"],
       ["https://music.apple.com/in/playlist/atmos-hits/pl.123abc?l=en", "Apple Music"],
+      ["https://music.youtube.com/playlist?list=PLbe6atmos123&si=dropme", "YouTube Music"],
       ["https://music.amazon.in/playlists/B08XYZ123?tag=dropme", "Amazon Music (optional)"]
     ]) {
       await evalJs(`document.getElementById('pl-url-input').value=${JSON.stringify(sampleUrl)}; document.getElementById('pl-url-btn').click()`);

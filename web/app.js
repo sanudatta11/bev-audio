@@ -192,6 +192,21 @@ function parseMusicServiceUrl(input) {
     throw new Error("Not a valid Apple Music playlist URL.");
   }
 
+  if (host === "music.youtube.com") {
+    const rawUrl = new URL(trimmed.split("#")[0]);
+    const listId = rawUrl.searchParams.get("list");
+    if (rawUrl.pathname === "/playlist" && listId) {
+      return {
+        provider: "youtube-music",
+        label: "YouTube Music",
+        optional: false,
+        playlistId: listId,
+        canonicalUrl: `https://music.youtube.com/playlist?list=${listId}`
+      };
+    }
+    throw new Error("Not a valid YouTube Music playlist URL (expected /playlist?list=...).");
+  }
+
   if (host.startsWith("music.amazon.")) {
     const idx = segs.findIndex((s) => s === "playlists" || s === "user-playlists");
     if (idx !== -1 && segs[idx + 1]) {
@@ -206,7 +221,7 @@ function parseMusicServiceUrl(input) {
     throw new Error("Not a valid Amazon Music playlist URL.");
   }
 
-  throw new Error("Unsupported link. Use Spotify, Apple Music, or Amazon Music (optional).");
+  throw new Error("Unsupported link. Use Spotify, Apple Music, YouTube Music, or Amazon Music (optional).");
 }
 
 function parseCatalogJsonTracks(parsed) {
@@ -244,6 +259,25 @@ function parseCatalogJsonTracks(parsed) {
           title: t.name || "Untitled",
           ext: "mp3",
           format: "Spotify",
+          kind: "stereo",
+          ready: false
+        };
+      })
+    };
+  }
+  // YouTube Music JSON
+  if (parsed?.items?.[0]?.snippet?.title || parsed?.provider === "youtube-music") {
+    const items = parsed.items || parsed.tracks || [];
+    return {
+      source: "youtube-music",
+      tracks: items.map((item) => {
+        const s = item.snippet || item;
+        const rawArtist = s.videoOwnerChannelTitle || s.channelTitle || s.artist || "Unknown Artist";
+        return {
+          artist: String(rawArtist).replace(/\s*-\s*Topic$/i, ""),
+          title: s.title || s.name || "Untitled",
+          ext: "m4a",
+          format: "YT Music",
           kind: "stereo",
           ready: false
         };

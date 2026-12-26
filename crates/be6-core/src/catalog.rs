@@ -18,6 +18,7 @@ use uuid::Uuid;
 pub enum MusicProvider {
     Spotify,
     AppleMusic,
+    YouTubeMusic,
     AmazonMusic,
 }
 
@@ -26,6 +27,7 @@ impl MusicProvider {
         match self {
             Self::Spotify => "spotify",
             Self::AppleMusic => "apple-music",
+            Self::YouTubeMusic => "youtube-music",
             Self::AmazonMusic => "amazon-music",
         }
     }
@@ -34,6 +36,7 @@ impl MusicProvider {
         match self {
             Self::Spotify => "Spotify",
             Self::AppleMusic => "Apple Music",
+            Self::YouTubeMusic => "YouTube Music",
             Self::AmazonMusic => "Amazon Music",
         }
     }
@@ -75,6 +78,34 @@ pub fn parse_playlist_url(input: &str) -> Result<ParsedPlaylistUrl> {
             playlist_id: clean_id.to_string(),
             canonical_url: format!("https://open.spotify.com/playlist/{clean_id}"),
         });
+    }
+
+    // YouTube Music: music.youtube.com/playlist?list=<id> (keep only `list`, strip tracking params)
+    if let Some(after_https) = trimmed.strip_prefix("https://") {
+        let no_frag = after_https.split('#').next().unwrap_or(after_https);
+        let (raw_host, raw_path_query) = no_frag.split_once('/').unwrap_or((no_frag, ""));
+        if raw_host.eq_ignore_ascii_case("music.youtube.com") {
+            let (yt_path, yt_query) = raw_path_query.split_once('?').unwrap_or((raw_path_query, ""));
+            if yt_path == "playlist" {
+                let list_id = yt_query
+                    .split('&')
+                    .filter_map(|kv| kv.split_once('='))
+                    .find(|(k, _)| *k == "list")
+                    .map(|(_, v)| v.trim())
+                    .filter(|v| !v.is_empty());
+                if let Some(id) = list_id {
+                    return Ok(ParsedPlaylistUrl {
+                        provider: MusicProvider::YouTubeMusic,
+                        optional: false,
+                        playlist_id: id.to_string(),
+                        canonical_url: format!("https://music.youtube.com/playlist?list={id}"),
+                    });
+                }
+            }
+            return Err(Be6Error::InvalidArgument(
+                "not a valid YouTube Music playlist URL (expected /playlist?list=...)".to_string(),
+            ));
+        }
     }
 
     let clean = strip_query(trimmed);
@@ -139,7 +170,8 @@ pub fn parse_playlist_url(input: &str) -> Result<ParsedPlaylistUrl> {
     }
 
     Err(Be6Error::InvalidArgument(
-        "unsupported music service URL (supported: Spotify, Apple Music, Amazon Music)".to_string(),
+        "unsupported music service URL (supported: Spotify, Apple Music, YouTube Music, Amazon Music)"
+            .to_string(),
     ))
 }
 
@@ -209,6 +241,13 @@ pub fn parse_catalog_playlist_json(
         return Ok((MusicProvider::Spotify, pl, v));
     }
 
+    if payload.pointer("/items/0/snippet/title").is_some()
+        || payload.get("provider").and_then(|v| v.as_str()) == Some("youtube-music")
+    {
+        let (pl, v) = parse_youtube_music_playlist_json(name, payload)?;
+        return Ok((MusicProvider::YouTubeMusic, pl, v));
+    }
+
     if payload.get("provider").and_then(|v| v.as_str()) == Some("amazon-music")
         || payload.get("amazon_music").is_some()
     {
@@ -217,7 +256,7 @@ pub fn parse_catalog_playlist_json(
     }
 
     Err(Be6Error::InvalidArgument(
-        "unrecognized catalog playlist JSON (supported: Apple Music, Spotify, Amazon Music)"
+        "unrecognized catalog playlist JSON (supported: Apple Music, Spotify, YouTube Music, Amazon Music)"
             .to_string(),
     ))
 }
@@ -300,6 +339,90 @@ pub fn parse_spotify_playlist_json(
         id: format!("pl-{}", &Uuid::new_v4().to_string()[..8]),
         name: name.to_string(),
         source_kind: "spotify-catalog".to_string(),
+        entries,
+        updated_at: Utc::now(),
+    };
+
+    Ok((playlist, variants))
+}
+
+/// Parses a YouTube Music / YouTube Data API playlist JSON payload into a local `Playlist`.
+pub fn parse_youtube_music_playlist_json(
+    name: &str,
+    payload: &Value,
+) -> Result<(Playlist, Vec<CatalogAudioVariant>)> {
+    let items = payload
+        .get("items")
+        .or_else(|| payload.get("tracks"))
+        .and_then(|v| v.as_array())
+        .ok_or_else(|| {
+            Be6Error::InvalidArgument(
+                "invalid YouTube Music playlist JSON: missing items/tracks".to_string(),
+            )
+        })?;
+
+    let mut entries = Vec::with_capacity(items.len());
+    let mut variants = Vec::with_capacity(items.len());
+
+    for (idx, item) in items.iter().enumerate() {
+        let snippet = item.get("snippet").unwrap_or(item);
+        let title = snippet
+            .get("title")
+            .or_else(|| snippet.get("name"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("Unknown")
+            .to_string();
+        let artist = snippet
+            .get("videoOwnerChannelTitle")
+            .or_else(|| snippet.get("channelTitle"))
+            .or_else(|| snippet.get("artist"))
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim_end_matches(" - Topic").to_string())
+            .unwrap_or_else(|| "Unknown Artist".to_string());
+        let album = snippet
+            .get("album")
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        let video_id = snippet
+            .pointer("/resourceId/videoId")
+            .or_else(|| item.get("videoId"))
+            .and_then(|v| v.as_str());
+        let public_url = video_id
+            .map(|id| format!("https://music.youtube.com/watch?v={id}"))
+            .or_else(|| {
+                snippet
+                    .get("url")
+                    .and_then(|v| v.as_str())
+                    .map(|u| strip_query(u).to_string())
+            });
+
+        entries.push(PlaylistEntry {
+            position: idx + 1,
+            isrc: None,
+            title,
+            artist,
+            album,
+            edition: None,
+            duration_secs: None,
+            preferred_format: Some("stereo".to_string()),
+            public_url,
+            matched_track_id: None,
+            match_reason: None,
+        });
+
+        variants.push(CatalogAudioVariant {
+            has_atmos: false,
+            has_lossless: false,
+            has_high_res_lossless: false,
+            availability: "youtube-music-catalog (requires accessible matching local file)"
+                .to_string(),
+        });
+    }
+
+    let playlist = Playlist {
+        id: format!("pl-{}", &Uuid::new_v4().to_string()[..8]),
+        name: name.to_string(),
+        source_kind: "youtube-music-catalog".to_string(),
         entries,
         updated_at: Utc::now(),
     };
@@ -539,7 +662,38 @@ mod tests {
         assert_eq!(amz.playlist_id, "B08XYZ123");
         assert!(!amz.canonical_url.contains("?tag="));
 
+        let yt = parse_playlist_url("https://music.youtube.com/playlist?list=PLbe6atmos123&si=dropme").unwrap();
+        assert_eq!(yt.provider, MusicProvider::YouTubeMusic);
+        assert!(!yt.optional);
+        assert_eq!(yt.playlist_id, "PLbe6atmos123");
+        assert_eq!(yt.canonical_url, "https://music.youtube.com/playlist?list=PLbe6atmos123");
+
         assert!(parse_playlist_url("https://example.com/playlist/123").is_err());
+    }
+
+    #[test]
+    fn parses_youtube_music_playlist_json() {
+        let payload = json!({
+            "items": [
+                {
+                    "snippet": {
+                        "title": "Night Drive",
+                        "videoOwnerChannelTitle": "Aarav Menon - Topic",
+                        "resourceId": { "videoId": "abc123XYZ" }
+                    }
+                }
+            ]
+        });
+
+        let (provider, pl, variants) = parse_catalog_playlist_json("YTDrive", &payload).unwrap();
+        assert_eq!(provider, MusicProvider::YouTubeMusic);
+        assert_eq!(pl.source_kind, "youtube-music-catalog");
+        assert_eq!(pl.entries[0].artist, "Aarav Menon");
+        assert_eq!(
+            pl.entries[0].public_url.as_deref(),
+            Some("https://music.youtube.com/watch?v=abc123XYZ")
+        );
+        assert!(!variants[0].has_atmos);
     }
 
     #[test]
