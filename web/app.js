@@ -385,7 +385,7 @@
     const musicBytes = Math.max(0, totalBytes - camBytes - overhead);
 
     // Keep DASHCAM segment visually readable (min 12%) while reflecting relative size.
-    const camPct = Math.min(35, Math.max(12, Math.round((camBytes / Math.max(1, totalBytes)) * 100)));
+    const camPct = Math.min(35, Math.max(20, Math.round((camBytes / Math.max(1, totalBytes)) * 100)));
     const camEl = document.getElementById("viz-cam");
     const musicEl = document.getElementById("viz-music");
     camEl.style.width = `${camPct}%`;
@@ -456,8 +456,21 @@
   renderTests();
   renderPlaylist();
 
-  // Auto-open tutorial on first run
-  if (localStorage.getItem(ONBOARDING_KEY) !== "1") {
+  // Auto-open tutorial on first run (supports ?tab=...&tour=0 deep links)
+  const params = new URLSearchParams(window.location.search);
+  const deepTab = params.get("tab");
+  const deepSample = params.get("sample") === "1";
+  const deepTour = params.get("tour");
+
+  if (deepSample) {
+    document.getElementById("sample-pl-btn").click();
+  }
+  if (deepTab && document.getElementById(`tab-${deepTab}`)) {
+    activateTab(deepTab);
+  }
+  if (deepTour === "1") {
+    openTour(0);
+  } else if (deepTour !== "0" && localStorage.getItem(ONBOARDING_KEY) !== "1") {
     openTour(0);
   }
 })();

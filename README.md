@@ -179,8 +179,19 @@ npm run tauri dev
 
 Both the **installable PWA** (`web/`) and the **Tauri 2 desktop app** (`desktop/`) guide new users through the complete BE 6 workflow with zero guesswork:
 
+```mermaid
+flowchart LR
+    Tour["First-Run Tutorial\n(auto on launch, ? Tutorial to replay)"] --> S1["1. Drive\n& Layout Diagram"]
+    S1 --> S2["2. Pack / Library\n(11 parts & codecs)"]
+    S2 --> S3["3. Playlist\n(Import or Sample)"]
+    S3 --> S4["4. Review\n(Metrics & Safety Gate)"]
+    S4 --> S5["5. Sync / Handoff\n(Direct copy or be6-job.json)"]
+    S5 --> Tests["BE 6 Vehicle Tests\n(01–05 Matrix)"]
+```
+
 - **Automatic First-Run Tour**: Opens automatically on a fresh launch explaining what each screen does and switching tabs behind the modal as you step through (`Back` / `Next` / `Skip` / `Escape` to dismiss).
 - **Replay Anytime**: Click **`? Tutorial`** in the top header, or reset the browser flag with `localStorage.removeItem("be6_onboarding_seen_v1")` (desktop: `be6_desktop_onboarding_seen_v1`).
+- **Deep Links (PWA)**: Open specific screens directly using `?tab=layout|pack|playlist|review|sync|tests`, `&sample=1`, or `&tour=0|1`.
 - **5-Step Numbered Workflow Stepper**:
   1. **Drive** — Visual before/after partition diagram (`DASHCAM` 1.5–2.0 GB exFAT 128 KiB + `MUSIC` remaining FAT32 32 KiB). Preview only in browser; formatting requires confirmation in the desktop app or CLI.
   2. **Pack / Library** — Check `BE6_Audio.7z.001`–`.011` completeness and sizes (or scan local folders natively with `ffprobe`).
@@ -188,6 +199,23 @@ Both the **installable PWA** (`web/`) and the **Tauri 2 desktop app** (`desktop/
   4. **Review** — Inspect queued track count, policy, blocked unsafe `DASHCAM` paths, conflict preservation, and `32 KiB` cluster-aligned estimate before writing anything.
   5. **Sync** — Direct folder copy with SHA-256 readback on desktop Chrome/Edge, or export `be6-job.json` for `be6 job import` on Safari/Firefox.
   - **BE 6 Tests** — Record parked front center console playback results (`missing` / `visible` / `playable` / `atmos-indicated`) by firmware version.
+
+### Screenshots
+
+#### First-Run Guided Tutorial (opens automatically on new launch)
+![First-run guided tutorial modal](docs/screenshots/01-first-run-tutorial.png)
+
+#### Step 1 — Drive & Dual-Partition Layout Preview
+![Drive and dual-partition layout preview](docs/screenshots/02-drive-layout.png)
+
+#### Step 3 — Playlist & Quality Policy (with Sample Playlist)
+![Playlist and quality policy with sample tracks](docs/screenshots/03-playlist-sample.png)
+
+#### Step 4 — Review Changes & Safety Gate
+![Review changes and safety checklist](docs/screenshots/04-review-gate.png)
+
+#### Step 5 — Sync or Portable `be6-job.json` Handoff
+![Sync and portable job handoff](docs/screenshots/05-sync-handoff.png)
 
 ---
 
