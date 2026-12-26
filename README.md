@@ -175,6 +175,22 @@ npm run tauri dev
 
 ---
 
+## UI Flows & First-Run Tutorial
+
+Both the **installable PWA** (`web/`) and the **Tauri 2 desktop app** (`desktop/`) guide new users through the complete BE 6 workflow with zero guesswork:
+
+- **Automatic First-Run Tour**: Opens automatically on a fresh launch explaining what each screen does and switching tabs behind the modal as you step through (`Back` / `Next` / `Skip` / `Escape` to dismiss).
+- **Replay Anytime**: Click **`? Tutorial`** in the top header, or reset the browser flag with `localStorage.removeItem("be6_onboarding_seen_v1")` (desktop: `be6_desktop_onboarding_seen_v1`).
+- **5-Step Numbered Workflow Stepper**:
+  1. **Drive** — Visual before/after partition diagram (`DASHCAM` 1.5–2.0 GB exFAT 128 KiB + `MUSIC` remaining FAT32 32 KiB). Preview only in browser; formatting requires confirmation in the desktop app or CLI.
+  2. **Pack / Library** — Check `BE6_Audio.7z.001`–`.011` completeness and sizes (or scan local folders natively with `ffprobe`).
+  3. **Playlist** — Import `.m3u8` / portable `.json`, pick your quality policy (`atmos-preferred` / `atmos-only` / `stereo`), or click **Load Sample BE 6 Playlist** to try the flow immediately.
+  4. **Review** — Inspect queued track count, policy, blocked unsafe `DASHCAM` paths, conflict preservation, and `32 KiB` cluster-aligned estimate before writing anything.
+  5. **Sync** — Direct folder copy with SHA-256 readback on desktop Chrome/Edge, or export `be6-job.json` for `be6 job import` on Safari/Firefox.
+  - **BE 6 Tests** — Record parked front center console playback results (`missing` / `visible` / `playable` / `atmos-indicated`) by firmware version.
+
+---
+
 ## Safety Guarantees
 
 - Internal, startup, backup, virtual, and ambiguous devices are always excluded.

@@ -23,11 +23,22 @@ for (const rel of assetMatches) {
   assert.ok(fs.existsSync(target), `Missing SW cached asset: ${target}`);
 }
 
-// 3. Validate index.html references
+// 3. Validate index.html references & guided UI flow / first-run onboarding markup
 const html = fs.readFileSync(path.join(webDir, "index.html"), "utf8");
 assert.ok(html.includes('href="./manifest.webmanifest"'));
 assert.ok(html.includes('src="./app.js"'));
 assert.ok(html.includes('href="./styles.css"'));
+assert.ok(html.includes('id="tour-overlay"'), "Missing first-run tutorial overlay");
+assert.ok(html.includes('id="tour-btn"'), "Missing header Tutorial replay button");
+assert.ok(html.includes('id="sample-pl-btn"'), "Missing Load Sample Playlist button");
+assert.ok(html.includes('id="tab-review"'), "Missing dedicated Review step panel");
+for (let step = 1; step <= 5; step++) {
+  assert.ok(html.includes(`data-step="${step}"`), `Missing stepper button for step ${step}`);
+}
+
+const appJs = fs.readFileSync(path.join(webDir, "app.js"), "utf8");
+assert.ok(appJs.includes("be6_onboarding_seen_v1"), "Missing onboarding localStorage flag");
+assert.ok(appJs.includes("TOUR_STEPS"), "Missing guided tour steps array");
 
 // 4. Verify portable JS rules parity with crates/be6-rules
 function sanitizeFilename(name) {
