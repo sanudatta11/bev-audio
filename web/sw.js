@@ -1,5 +1,5 @@
 // Service worker: caches app shell ONLY. Never caches local audio or secrets.
-const CACHE_NAME = "bev-audio-shell-v5";
+const CACHE_NAME = "bev-audio-shell-v6";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
