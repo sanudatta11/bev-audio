@@ -1,10 +1,85 @@
-name: Native testing packages
-on: workflow_dispatch
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version (e.g. 0.1.2). Leave blank to auto-bump patch from latest tag."
+        required: false
+        type: string
+
 permissions:
-  contents: read
+  contents: write
+
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Determine and validate next version
+        id: ver
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          LAST_TAG=$(git tag --list 'v*' --sort=-v:refname | head -n 1 || true)
+          LAST_VER="${LAST_TAG#v}"
+          if [ -z "$LAST_VER" ]; then LAST_VER="0.1.0"; fi
+
+          if [ -n "$INPUT_VERSION" ]; then
+            NEXT_VER="${INPUT_VERSION#v}"
+            if ! [[ "$NEXT_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Invalid version '$INPUT_VERSION'. Expected X.Y.Z" >&2
+              exit 1
+            fi
+            HIGHEST=$(printf '%s\n%s\n' "$LAST_VER" "$NEXT_VER" | sort -V | tail -n 1)
+            if [ "$NEXT_VER" = "$LAST_VER" ] || [ "$HIGHEST" != "$NEXT_VER" ]; then
+              echo "Version $NEXT_VER must be greater than last release $LAST_VER" >&2
+              exit 1
+            fi
+          else
+            IFS='.' read -r MAJ MIN PAT <<< "$LAST_VER"
+            NEXT_VER="${MAJ}.${MIN}.$((PAT + 1))"
+          fi
+
+          echo "version=$NEXT_VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$NEXT_VER" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$NEXT_VER (previous: $LAST_VER)"
+
+      - name: Bump version in manifests and tag
+        env:
+          NEXT_VER: ${{ steps.ver.outputs.version }}
+          NEXT_TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          sed -i "s/^version = \".*\"/version = \"$NEXT_VER\"/" Cargo.toml
+          node -e '
+            const fs = require("fs");
+            for (const p of ["desktop/package.json", "desktop/src-tauri/tauri.conf.json"]) {
+              const j = JSON.parse(fs.readFileSync(p, "utf8"));
+              j.version = process.env.NEXT_VER;
+              fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+            }
+          '
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml desktop/package.json desktop/src-tauri/tauri.conf.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): $NEXT_TAG"
+            git push origin HEAD:main
+          fi
+          git tag "$NEXT_TAG"
+          git push origin "$NEXT_TAG"
+
   build:
-    if: github.event.repository.private
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -18,6 +93,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -40,18 +117,24 @@ jobs:
       - run: node desktop/package.mjs package
       - uses: actions/upload-artifact@v4
         with:
-          name: testing-${{ matrix.target }}
+          name: release-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14
-  checksums:
-    needs: build
+
+  release:
+    needs: [prepare, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: packages
-      - run: |
+      - name: Verify checksums and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
           mkdir dist
           for folder in packages/*; do
             (cd "$folder" && sha256sum -c SHA256SUMS.txt)
@@ -60,8 +143,4 @@ jobs:
           cd dist
           sha256sum BEV-Audio-* bev-audio-* > SHA256SUMS.txt
           test "$(wc -l < SHA256SUMS.txt)" = 8
-      - uses: actions/upload-artifact@v4
-        with:
-          name: private-testing
-          path: dist/*
-          retention-days: 14
+          gh release create "$TAG" ./* --title "BEV Audio $TAG" --generate-notes
