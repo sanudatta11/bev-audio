@@ -1,12 +1,13 @@
 // Service worker: caches app shell ONLY. Never caches local audio or secrets.
-const CACHE_NAME = "bev-audio-shell-v4";
+const CACHE_NAME = "bev-audio-shell-v5";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./icon.svg"
+  "./icon.svg",
+  "./ev-hero.jpg"
 ];
 
 self.addEventListener("install", (event) => {
