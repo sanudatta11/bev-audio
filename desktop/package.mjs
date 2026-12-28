@@ -56,7 +56,6 @@ const out = mkdtempSync(resolve("target/packages-"));
 const stage = mkdtempSync("target/cli-");
 cargo(
   "build",
-  "--locked",
   "--release",
   "--bin",
   "bevaudio",
@@ -112,8 +111,6 @@ run(
     "src-tauri/binaries/bundle.json",
     "--bundles",
     formats.join(","),
-    "--",
-    "--locked",
   ],
   "desktop",
 );

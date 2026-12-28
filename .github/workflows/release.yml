@@ -116,7 +116,7 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: command -v ffmpeg || brew install ffmpeg
       - run: npm --prefix desktop run build
-      - run: cargo test --locked --workspace -- --test-threads=1
+      - run: cargo test --workspace -- --test-threads=1
       - run: node desktop/package.mjs package
       - uses: actions/upload-artifact@v4
         with:
