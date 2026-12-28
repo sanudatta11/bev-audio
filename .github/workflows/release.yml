@@ -80,6 +80,7 @@ jobs:
 
   build:
     needs: prepare
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -111,6 +112,8 @@ jobs:
         shell: pwsh
         run: if (!(Get-Command ffmpeg -ErrorAction Ignore)) { choco install ffmpeg -y }
       - if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
         run: command -v ffmpeg || brew install ffmpeg
       - run: npm --prefix desktop run build
       - run: cargo test --locked --workspace -- --test-threads=1
