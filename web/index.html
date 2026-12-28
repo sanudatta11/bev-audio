@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BE 6 Audio</title>
+  <meta name="author" content="BEV Audio Contributors">
+  <title>BEV Audio</title>
   <meta name="theme-color" content="#101112">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -21,7 +22,7 @@
               <circle cx="10" cy="10" r="4"></circle>
               <circle cx="10" cy="10" r="1" fill="currentColor"></circle>
             </svg>
-            <span>BE 6 Audio</span>
+            <span>BEV Audio</span>
           </button>
           <div class="btn-group" style="gap:2px;">
             <button id="theme-toggle-btn" class="icon-btn" type="button" title="Toggle dark/light theme" aria-label="Toggle appearance">
@@ -166,9 +167,9 @@
         <div class="view-body">
           <div class="hero-banner">
             <div>
-              <div class="eyebrow">16-Speaker Harman Kardon · 7.1.4</div>
-              <h2>Reference audio prepared for the Mahindra BE 6</h2>
-              <p>Browse local reference entries, queue playlists with safe FAT32 destination paths, and hand off portable <code>be6-job.json</code> bundles to the CLI or copy straight to your USB drive. No audio leaves your device.</p>
+              <div class="eyebrow">BEV Audio</div>
+              <h2>Explore audio for your Mahindra EV</h2>
+              <p>Browse local reference entries, queue playlists with safe FAT32 destination paths, and hand off portable <code>bev-job.json</code> bundles to the CLI or copy straight to your USB drive. No audio leaves your device.</p>
             </div>
             <div class="btn-group">
               <button class="btn primary" type="button" data-load-sample="1">Load sample playlist</button>
@@ -178,7 +179,7 @@
 
           <div class="card-title-row" style="margin-bottom:0;">
             <div>
-              <h3 class="card-title">Curated BE 6 reference catalog</h3>
+              <h3 class="card-title">Reference catalog</h3>
               <p class="card-sub">Edition-safe metadata for testing stereo, lossless FLAC, and E-AC-3 JOC Dolby Atmos playback.</p>
             </div>
             <span id="discover-count" class="pill">0 items</span>
@@ -193,7 +194,7 @@
         <header class="view-header">
           <div>
             <h1>Music Library</h1>
-            <p class="subtitle">Scan local audio files in your browser without uploading them. Inspect extensions, sizes, and queue tracks for BE 6 playlists.</p>
+            <p class="subtitle">Scan local audio files in your browser without uploading them. Inspect extensions, sizes, and queue tracks for your playlists.</p>
           </div>
           <div class="btn-group">
             <label class="btn primary" style="cursor:pointer;">
@@ -286,7 +287,7 @@
                   </label>
                   <label class="field">Drive profile
                     <select id="pl-profile">
-                      <option value="be6-dual">Dual partition (DASHCAM + MUSIC)</option>
+                      <option value="be6-dual">BE 6 dual partition (DASHCAM + MUSIC)</option>
                       <option value="music-only">Music only (FAT32)</option>
                     </select>
                   </label>
@@ -381,8 +382,8 @@
           </div>
 
           <ul class="safety-list">
-            <li><strong>CLI inspection:</strong> Run <code>be6 library scan &lt;folder&gt;</code> to verify true Dolby Atmos E-AC-3 JOC via <code>ffprobe</code> before syncing.</li>
-            <li><strong>Rights validation:</strong> Use <code>be6 sources import</code> or <code>be6 torrent-check</code> to verify approved local sources.</li>
+            <li><strong>CLI inspection:</strong> Run <code>bevaudio library scan &lt;folder&gt;</code> to verify true Dolby Atmos E-AC-3 JOC via <code>ffprobe</code> before syncing.</li>
+            <li><strong>Rights validation:</strong> Use <code>bevaudio sources import</code> or <code>bevaudio torrent-check</code> to verify approved local sources.</li>
           </ul>
         </div>
       </section>
@@ -392,7 +393,7 @@
         <header class="view-header">
           <div>
             <h1>USB Drive</h1>
-            <p class="subtitle">Preview MBR dual-partition geometry for simultaneous dashcam recording (<code>DASHCAM</code> exFAT) and Harman Kardon music playback (<code>MUSIC</code> FAT32).</p>
+            <p class="subtitle">Preview the BE 6 dual-partition preset for dashcam recording and music playback. Check your model’s USB requirements before use.</p>
           </div>
           <div class="seg-group" role="group" aria-label="USB layout mode">
             <button class="seg-btn active" type="button" data-usb-mode="dual">Custom dual layout</button>
@@ -461,7 +462,7 @@
           </div>
 
           <ul class="safety-list">
-            <li><strong>Browser safety guarantee:</strong> This page never erases or formats a drive. Destructive partitioning requires the signed desktop helper or <code>be6 drive apply</code>.</li>
+            <li><strong>Browser safety guarantee:</strong> This page never erases or formats a drive. Desktop formatting is also disabled pending validation.</li>
             <li><strong>No silent exFAT substitution:</strong> <code>MUSIC</code> stays FAT32 with 32 KiB clusters for BE 6 head-unit compatibility.</li>
           </ul>
         </div>
@@ -472,7 +473,7 @@
         <header class="view-header">
           <div>
             <h1>Sync &amp; Verify</h1>
-            <p class="subtitle">Review pre-flight safety guards, copy local audio straight into a folder on <code>MUSIC</code> with SHA-256 readback, or export a portable <code>be6-job.json</code> handoff.</p>
+            <p class="subtitle">Review pre-flight safety guards, copy local audio straight into a folder on <code>MUSIC</code> with SHA-256 readback, or export a portable <code>bev-job.json</code> handoff.</p>
           </div>
           <div class="btn-group">
             <button id="export-job-btn" class="btn" type="button">Export sync job (PWA)</button>
@@ -493,7 +494,7 @@
             </div>
             <div class="kpi-cell">
               <div class="kpi-label">Drive profile</div>
-              <div id="rev-profile" class="kpi-val" style="font-size:15px;">be6-dual</div>
+              <div id="rev-profile" class="kpi-val" style="font-size:15px;">BE 6 dual partition</div>
             </div>
             <div class="kpi-cell">
               <div class="kpi-label">Blocked unsafe paths</div>
@@ -505,13 +506,13 @@
             <li><strong>Existing files preserved:</strong> Conflicting filenames are skipped instead of overwritten or deleted.</li>
             <li><strong>Dashcam protection:</strong> Any destination pointing inside <code>DASHCAM/</code> or containing <code>..</code> is automatically rejected.</li>
             <li><strong>FAT32 cluster rounding:</strong> Actual disk usage rounds each file up to 32 KiB clusters.</li>
-            <li><strong>Clean handoff file:</strong> Exported <code>be6-job.json</code> excludes credentials, absolute paths, and erase authorization.</li>
+            <li><strong>Clean handoff file:</strong> Exported <code>bev-job.json</code> excludes credentials, absolute paths, and erase authorization.</li>
           </ul>
 
           <div class="card">
             <div class="card-title-row">
               <span class="card-title">Verification log</span>
-              <span class="mono" style="font-size:11.5px; color:var(--text-muted);">be6 job import ./be6-job.json</span>
+              <span class="mono" style="font-size:11.5px; color:var(--text-muted);">bevaudio job import ./bev-job.json</span>
             </div>
             <pre id="sync-log" class="log">Ready. Local audio never leaves this device.</pre>
           </div>
@@ -523,7 +524,7 @@
         <header class="view-header">
           <div>
             <h1>Playback Test</h1>
-            <p class="subtitle">Record what the Mahindra BE 6 lists and plays while parked at the front center console media port, grouped by firmware version.</p>
+            <p class="subtitle">While parked, test playback through your EV’s USB media port. The checklist shows results for the selected model and firmware.</p>
           </div>
           <div class="btn-group">
             <button id="export-tst-btn" class="btn" type="button">Export results</button>
@@ -534,7 +535,8 @@
           <div class="card">
             <div class="form-row">
               <label class="field">Vehicle
-                <input id="tst-veh" type="text" value="BE 6 Launch Edition">
+                <datalist id="ev-models"></datalist>
+                <input id="tst-veh" type="text" placeholder="Model and variant" list="ev-models" required>
               </label>
               <label class="field">Firmware
                 <input id="tst-fw" type="text" placeholder="e.g. AdrenoX-1.2">
@@ -585,6 +587,7 @@
             <table id="tst-table">
               <thead>
                 <tr>
+                  <th>Vehicle</th>
                   <th>Firmware</th>
                   <th>Test</th>
                   <th>Observed result</th>
@@ -652,7 +655,7 @@
 
           <div class="card">
             <div class="card-title">CLI extraction &amp; reconcile command</div>
-            <p class="card-sub" style="margin-top:4px;">After checking sizes here, extract locally with 7-Zip or run <code>be6 pack import ./BE6_Audio.7z.001</code> to inspect every track with <code>ffprobe</code>.</p>
+            <p class="card-sub" style="margin-top:4px;">After checking sizes here, extract locally with 7-Zip or run <code>bevaudio pack import ./BE6_Audio.7z.001</code> to inspect every track with <code>ffprobe</code>.</p>
           </div>
         </div>
       </section>
@@ -662,7 +665,7 @@
         <header class="view-header">
           <div>
             <h1>Settings</h1>
-            <p class="subtitle">Local PWA and BE 6 Audio workspace preferences. Saved automatically on this device.</p>
+            <p class="subtitle">Local PWA and BEV Audio workspace preferences. Saved automatically on this device.</p>
           </div>
           <span id="settings-saved-pill" class="pill ok">Saved locally</span>
         </header>
@@ -702,7 +705,7 @@
                 <div class="pref-row">
                   <div>
                     <div class="pref-title">Default quality policy</div>
-                    <div class="pref-desc">Applied when creating new playlists or exporting <code>be6-job.json</code>.</div>
+                    <div class="pref-desc">Applied when creating new playlists or exporting <code>bev-job.json</code>.</div>
                   </div>
                   <select id="set-default-pref">
                     <option value="atmos-preferred">Atmos preferred</option>
@@ -750,7 +753,7 @@
                     <div class="pref-desc">Dual partition keeps a 2 GB exFAT <code>DASHCAM</code> volume alongside FAT32 <code>MUSIC</code>.</div>
                   </div>
                   <select id="set-default-profile">
-                    <option value="be6-dual">Dual partition (DASHCAM + MUSIC)</option>
+                    <option value="be6-dual">BE 6 dual partition (DASHCAM + MUSIC)</option>
                     <option value="music-only">Music only (FAT32)</option>
                   </select>
                 </div>
@@ -776,8 +779,8 @@
               <div id="sec-about" class="pref-group">
                 <div class="pref-row">
                   <div>
-                    <div class="pref-title">BE 6 Audio (PWA)</div>
-                    <div class="pref-desc">Zero-build offline web companion for Mahindra BE 6 (16-speaker Harman Kardon). Rules mirror <code>crates/be6-rules</code>.</div>
+                    <div class="pref-title">BEV Audio (PWA)</div>
+                    <div class="pref-desc">Mahindra · Offline music preparation for Mahindra EVs. Playback support varies by model and firmware.</div>
                   </div>
                   <span class="pill">v2 · Stitch</span>
                 </div>
@@ -799,10 +802,10 @@
             <circle cx="10" cy="10" r="4"></circle>
             <circle cx="10" cy="10" r="1" fill="currentColor"></circle>
           </svg>
-          <span>BE 6 Audio</span>
+          <span>BEV Audio</span>
         </div>
         <div class="btn-group">
-          <span class="setup-spec">16-SPEAKER HARMAN KARDON · 7.1.4</span>
+          <span class="setup-spec">LOCAL MUSIC · USB PLAYBACK</span>
           <button id="setup-theme-btn" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
               <circle cx="8" cy="8" r="3.2"></circle>
@@ -814,10 +817,10 @@
 
       <main class="setup-main">
         <div>
-          <div class="eyebrow">Mahindra BE 6 · In-Vehicle Music Preparation</div>
+          <div class="eyebrow">Music for your Mahindra EV</div>
           <h1 id="setup-heading" class="setup-title">Prepare your first drive.</h1>
           <p class="setup-sub">Your music stays on your device.</p>
-          <p class="setup-desc">Organize Dolby Atmos and lossless tracks, preview a dual-partition USB drive for simultaneous dashcam recording, and verify playback before stepping into the cabin.</p>
+          <p class="setup-desc">Organize your tracks, prepare a USB music drive and record which formats play in your EV. Support varies by model and firmware.</p>
 
           <div class="setup-choices">
             <button class="choice-card featured" type="button" data-setup-go="usb">
@@ -831,7 +834,7 @@
             <button class="choice-card" type="button" data-setup-go="pack">
               <div>
                 <div class="choice-title">Import my music</div>
-                <div class="choice-desc">Verify an 11-part BE 6 audio pack or scan your local collection</div>
+                <div class="choice-desc">Verify an 11-part audio pack or scan your local collection</div>
               </div>
               <span class="choice-arrow">Import →</span>
             </button>

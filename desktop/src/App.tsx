@@ -83,8 +83,8 @@ export default function App() {
   const [fields, set] = useState<Record<string, string>>({
     profile: "be6-dual",
     prefer: "atmos",
-    vehicle: "BE 6",
-    port: "Front center console",
+    vehicle: "",
+    port: "USB media port",
     fs: "FAT32",
     status: "playable",
   });
@@ -152,7 +152,11 @@ export default function App() {
           <select {...props}>
             {choices.map((s) => (
               <option key={s} value={s}>
-                {s || "Select…"}
+                {key === "profile" && s === "be6-dual"
+                  ? "BE 6 dual partition"
+                  : key === "profile" && s === "music-only"
+                    ? "Music only"
+                    : s || "Select…"}
               </option>
             ))}
           </select>
@@ -206,8 +210,42 @@ export default function App() {
       if (args[0] === "eject") set({ ...fields, device: "", target: "" });
       if (output.failed || output.files_missing || output.files_mismatched)
         outcome = "Check results";
-      if (["library", "playlist", "drives", "tools", "eject"].includes(args[0]))
-        await refresh();
+      if (args[0] === "playlist" && args[1] === "resolve") {
+        const playlist = output as Playlist;
+        const byId = new Map(tracks.map((t) => [t.id, t]));
+        const matched = playlist.entries.flatMap((e) =>
+          e.matched_track_id ? (byId.get(e.matched_track_id) ?? []) : [],
+        );
+        if (matched.length) {
+          order(matched);
+          set({ ...fields, name: playlist.name, playlist: playlist.name });
+        }
+        if (matched.length !== playlist.entries.length || !matched.length) {
+          fail(
+            matched.length
+              ? `Loaded ${matched.length} of ${playlist.entries.length} tracks. Saving over this playlist will remove unmatched entries.`
+              : "No local matches. Your queue is unchanged.",
+          );
+          outcome = "Check results";
+        }
+      }
+      if (args[0] === "library")
+        index(await read<Track[]>(["library", "list"]));
+      if (
+        args[0] === "playlist" &&
+        ["save", "delete", "import"].includes(args[1])
+      ) {
+        playlists(await read<Playlist[]>(["playlist", "list"]));
+        if (args[1] === "delete")
+          set({
+            ...fields,
+            confirm: "",
+            playlist: fields.playlist === args[2] ? "" : fields.playlist,
+          });
+      }
+      if (args[0] === "drives") drives(output as unknown as Drive[]);
+      if (args[0] === "tools") diagnose(output as Record<string, boolean>);
+      if (args[0] === "eject") drives(await read<Drive[]>(["drives", "list"]));
     } catch (e) {
       fail(String(e));
       outcome = "Failed";
@@ -256,7 +294,7 @@ export default function App() {
     <div className="shell">
       <aside>
         <h2>
-          BE 6 <em>Audio</em>
+          BEV <em>Audio</em>
         </h2>
         {tabs.map((t, i) => (
           <button
@@ -391,18 +429,14 @@ export default function App() {
                     {l.name} · {l.entries.length}
                     {details(l.entries)}
                   </div>
-                  <button
-                    onClick={() => {
-                      change({ name: l.name, playlist: l.name });
-                      order(
-                        l.entries.flatMap((e) =>
-                          tracks.filter((t) => t.id === e.matched_track_id),
-                        ),
-                      );
-                    }}
-                  >
-                    Load matched tracks
-                  </button>
+                  {action(
+                    "Load matched tracks",
+                    "playlist",
+                    "resolve",
+                    l.name,
+                    "--prefer",
+                    f.prefer,
+                  )}
                 </article>
               ))}
               {field("file", "Import file (JSON or M3U8)")}
@@ -478,7 +512,8 @@ export default function App() {
                   : ""}
                 MUSIC FAT32 (32 KiB)
                 <p>
-                  Formatting is locked pending helper and hardware validation.
+                  Check your model’s USB requirements. The dual layout is a BE 6
+                  preset. Formatting is locked pending hardware validation.
                 </p>
                 {action(
                   "Validate layout",
@@ -522,8 +557,8 @@ export default function App() {
           {tab === 6 && (
             <>
               <p>
-                Test while parked. Record one result per file and firmware
-                version.
+                Test while parked. Record one result per vehicle, file and
+                firmware version.
               </p>
               {field("testFolder", "Test layout folder")}
               {action(
@@ -534,7 +569,14 @@ export default function App() {
                 f.testFolder,
               )}
               {["vehicle", "firmware", "port", "fs", "code"].map((k) =>
-                field(k, k === "fs" ? "Filesystem" : k),
+                field(
+                  k,
+                  k === "vehicle"
+                    ? "Mahindra EV model and variant"
+                    : k === "fs"
+                      ? "Filesystem"
+                      : k,
+                ),
               )}
               {field("status", "Playback", [
                 "untested",
@@ -560,7 +602,15 @@ export default function App() {
                   .filter((k) => k !== "notes" || f.notes)
                   .flatMap((k) => ["--" + k, f[k]]),
               )}
-              {action("View results", "tests", "list")}
+              {f.vehicle?.trim() &&
+                action(
+                  "View this vehicle",
+                  "tests",
+                  "list",
+                  "--vehicle",
+                  f.vehicle.trim(),
+                )}
+              {action("View all results", "tests", "list")}
             </>
           )}
           {tab === 7 && (

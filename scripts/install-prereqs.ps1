@@ -39,10 +39,10 @@ if (!(Test-Executable 7z.exe) -and !(Test-Executable 7zz.exe)) { Install-Depende
 Update-SetupPath
 Invoke-SetupStep rustup.exe @('toolchain','install','stable','--profile','minimal')
 Invoke-SetupStep rustup.exe @('target','add','wasm32-unknown-unknown','--toolchain','stable')
-Invoke-SetupStep cargo.exe @('+stable','build','--locked','--bin','be6')
+Invoke-SetupStep cargo.exe @('+stable','build','--locked','--bin','bevaudio')
 Invoke-SetupStep npm.cmd @('--prefix','desktop','ci')
 Invoke-SetupStep node.exe @('-e','process.exit(Number(parseInt(process.versions.node)<20))')
 Invoke-SetupStep ffmpeg.exe @('-version')
 Invoke-SetupStep ffprobe.exe @('-version')
-Invoke-SetupStep '.\target\debug\be6.exe' @('--help')
+Invoke-SetupStep '.\target\debug\bevaudio.exe' @('--help')
 if (!$Preview) { Write-Host 'Setup complete. Open a new terminal before running make release.' }

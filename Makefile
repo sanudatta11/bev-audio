@@ -28,7 +28,7 @@ build: build-cli build-ui
 build-ui:
 	npm --prefix desktop run tauri -- build --no-bundle -- --locked
 build-cli:
-	cargo +stable build --locked --release --bin be6
+	cargo +stable build --locked --release --bin bevaudio
 test:
 	npm --prefix desktop run build
 	cargo +stable test --workspace --locked -- --test-threads=1

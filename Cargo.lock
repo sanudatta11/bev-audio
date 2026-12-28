@@ -184,10 +184,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
-name = "be6-cli"
+name = "bev-audio-desktop"
 version = "0.1.0"
 dependencies = [
- "be6-core",
+ "bev-cli",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
+name = "bev-cli"
+version = "0.1.0"
+dependencies = [
+ "bev-core",
  "chrono",
  "clap",
  "serde",
@@ -196,10 +208,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "be6-core"
+name = "bev-core"
 version = "0.1.0"
 dependencies = [
- "be6-rules",
+ "bev-rules",
  "chrono",
  "dirs 6.0.0",
  "fs2",
@@ -216,28 +228,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "be6-desktop"
+name = "bev-macos-helper"
 version = "0.1.0"
 dependencies = [
- "be6-cli",
- "rfd",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
-]
-
-[[package]]
-name = "be6-macos-helper"
-version = "0.1.0"
-dependencies = [
- "be6-core",
+ "bev-core",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "be6-rules"
+name = "bev-rules"
 version = "0.1.0"
 dependencies = [
  "serde",

@@ -33,10 +33,10 @@ const run = (program, args, cwd = ".") =>
   exec(program, args, { cwd, stdio: "inherit" });
 const cargo = (...args) => run("cargo", ["+stable", ...args]);
 const mode = process.argv[2];
-const out = resolve("dist");
+const destination = resolve("dist");
 const release = resolve("target/release");
 const bin = resolve("desktop/src-tauri/binaries");
-const helper = process.platform === "darwin" ? ["be6-macos-helper"] : [];
+const helper = process.platform === "darwin" ? ["bev-macos-helper"] : [];
 if (
   !exec("rustc", ["+stable", "-vV"])
     .toString()
@@ -50,21 +50,22 @@ if (mode === "doctor") {
   process.exit(0);
 }
 mkdirSync(bin, { recursive: true });
-mkdirSync(out, { recursive: true });
 mkdirSync("target", { recursive: true });
+// A failed bundle or smoke test must leave the previous downloads intact.
+const out = mkdtempSync(resolve("target/packages-"));
 const stage = mkdtempSync("target/cli-");
 cargo(
   "build",
   "--locked",
   "--release",
   "--bin",
-  "be6",
+  "bevaudio",
   ...helper.flatMap((name) => ["--bin", name]),
 );
 const files = {
-  be6: join(release, "be6" + suffix),
-  "be6-ffprobe": ffprobe.path,
-  "be6-7zz": seven.path7za,
+  bevaudio: join(release, "bevaudio" + suffix),
+  "bev-ffprobe": ffprobe.path,
+  "bev-7zz": seven.path7za,
 };
 for (const name of helper) files[name] = join(release, name);
 for (const [name, path] of Object.entries(files)) {
@@ -77,15 +78,20 @@ for (const [name, path] of Object.entries(files)) {
   }
 }
 copyFileSync("README.md", join(stage, "README.md"));
-if (windows) copyFileSync("Start-BE6.cmd", join(stage, "Start-BE6.cmd"));
+if (windows)
+  copyFileSync("Start-BEV-Audio.cmd", join(stage, "Start-BEV-Audio.cmd"));
 const archive = join(
   out,
-  "be6-" + version + "-" + label + (windows ? ".zip" : ".tar.gz"),
+  "bev-audio-cli-" +
+    version +
+    "-" +
+    label +
+    (windows ? ".zip" : ".tar.gz"),
 );
 run("tar", [windows ? "-acf" : "-czf", archive, "-C", stage, "."]);
 const smoke = mkdtempSync("target/smoke-");
 run("tar", ["-xf", archive, "-C", smoke]);
-const cli = resolve(smoke, "be6" + suffix);
+const cli = resolve(smoke, "bevaudio" + suffix);
 run(cli, ["--help"]);
 const tools = JSON.parse(
   exec(cli, ["--json", "tools"], { env: { ...process.env, PATH: "" } }),
@@ -118,12 +124,15 @@ for (const format of formats) {
     format
   ];
   const matches = readdirSync(folder).filter(
-    (name) => name.includes(version) && name.endsWith("." + ext),
+    (name) =>
+      name.toLowerCase().startsWith("bev") &&
+      name.includes(version) &&
+      name.endsWith("." + ext),
   );
   if (matches.length !== 1) throw Error("Expected one installer in " + folder);
   const dest = join(
     out,
-    "BE6-Audio-" +
+    "BEV-Audio-" +
       version +
       "-" +
       label +
@@ -134,7 +143,7 @@ for (const format of formats) {
   copyFileSync(join(folder, matches[0]), dest);
   artifacts.push(dest);
 }
-const web = join(out, "be6-audio-web-" + version + ".zip");
+const web = join(out, "bev-audio-web-" + version + ".zip");
 if (windows) run("tar", ["-acf", web, "-C", "web", "."]);
 else run("zip", ["-qr", web, "."], "web");
 artifacts.push(web);
@@ -147,3 +156,7 @@ const sums = artifacts.map((path) => {
   );
 });
 writeFileSync(join(out, "SHA256SUMS.txt"), sums.join("\n") + "\n");
+mkdirSync(destination, { recursive: true });
+for (const path of [...artifacts, join(out, "SHA256SUMS.txt")]) {
+  copyFileSync(path, join(destination, path.slice(out.length + 1)));
+}

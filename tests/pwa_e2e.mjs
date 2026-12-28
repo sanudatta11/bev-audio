@@ -11,7 +11,7 @@ const webDir = path.resolve("web");
 const manifestPath = path.join(webDir, "manifest.webmanifest");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 assert.equal(manifest.display, "standalone");
-assert.equal(manifest.name, "BE 6 Audio");
+assert.equal(manifest.name, "BEV Audio");
 assert.ok(manifest.short_name && manifest.start_url);
 for (const icon of manifest.icons || []) {
   const iconFile = path.join(webDir, icon.src.replace(/^\.\//, ""));
@@ -62,10 +62,10 @@ for (const token of ["#101112", "#F47A42", "#F5F3EE", "#8AB69A", "#E5AB58", "#E1
 }
 
 const appJs = fs.readFileSync(path.join(webDir, "app.js"), "utf8");
-assert.ok(appJs.includes("be6_onboarding_seen_v1"), "Missing onboarding localStorage flag");
-assert.ok(appJs.includes("be6_theme_v1"), "Missing theme localStorage flag");
+assert.ok(appJs.includes("bev_onboarding_seen_v1"), "Missing onboarding localStorage flag");
+assert.ok(appJs.includes("bev_theme_v1"), "Missing theme localStorage flag");
 
-// 5. Verify portable JS rules parity with crates/be6-rules
+// 5. Verify portable JS rules parity with crates/bev-rules
 function sanitizeFilename(name) {
   const cleaned = name
     .normalize("NFC")
@@ -144,7 +144,7 @@ async function runBrowserE2E() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   const cdpPort = 19222 + Math.floor(Math.random() * 400);
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "be6-cdp-"));
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "bev-cdp-"));
   const chrome = spawn(chromePath, [
     "--headless=new",
     "--no-sandbox",
@@ -226,7 +226,7 @@ async function runBrowserE2E() {
     await evalJs("document.querySelector('[data-setup-go=\"discover\"]').click()");
     const setupHidden = await evalJs("document.getElementById('setup-overlay').hidden");
     assert.equal(setupHidden, true, "Setup overlay should close after selecting starting point");
-    const onboardFlag = await evalJs("localStorage.getItem('be6_onboarding_seen_v1')");
+    const onboardFlag = await evalJs("localStorage.getItem('bev_onboarding_seen_v1')");
     assert.equal(onboardFlag, "1", "Onboarding flag should be saved");
 
     // C. Verify Discover renders catalog cards & search filters properly
@@ -267,10 +267,21 @@ async function runBrowserE2E() {
 
     // G. Playback Test quick-mark persistence
     await evalJs("document.querySelector('.nav-item[data-view=\"tests\"]').click()");
+    assert.equal(await evalJs("document.title"), manifest.name);
+    await evalJs("document.getElementById('tst-veh').value='Model A'");
     await evalJs("document.getElementById('tst-fw').value='AdrenoX-1.5'");
     await evalJs("document.querySelector('[data-quick-pass=\"03\"]').click()");
     const testRows = await evalJs("document.querySelectorAll('#tst-table tbody tr').length");
     assert.equal(testRows, 1, "Playback test row should be recorded");
+    assert.equal(await evalJs("document.querySelector('#tst-table tbody td').textContent"), "Model A");
+    const changeTestField = (id, value) => evalJs(`(() => { const el=document.getElementById(${JSON.stringify(id)}); el.value=${JSON.stringify(value)}; el.dispatchEvent(new Event('input')); })()`);
+    const recorded = () => evalJs("parseInt(document.getElementById('tst-summary-pill').textContent)");
+    await changeTestField("tst-veh", "Model B");
+    assert.equal(await recorded(), 0);
+    await changeTestField("tst-veh", "Model A");
+    assert.equal(await recorded(), 1);
+    await changeTestField("tst-fw", "2.0");
+    assert.equal(await recorded(), 0);
 
     // H. Music service link parsing (Spotify, Apple Music, YouTube Music, optional Amazon Music)
     await evalJs("document.querySelector('.nav-item[data-view=\"playlists\"]').click()");

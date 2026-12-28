@@ -16,7 +16,7 @@ jobs:
     name: Rust tests & WASM check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install ffmpeg & sqlite3 dev headers
         run: |
@@ -31,23 +31,23 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Run Rust workspace tests
-        run: cargo test --locked --workspace --exclude be6-desktop -- --test-threads=1
+        run: cargo test --locked --workspace --exclude bev-audio-desktop -- --test-threads=1
 
       - name: Check portable rules for WebAssembly
-        run: cargo check --target wasm32-unknown-unknown -p be6-rules
+        run: cargo check --target wasm32-unknown-unknown -p bev-rules
 
   pwa-e2e:
     name: PWA syntax & headless Chrome E2E
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
       - id: setup-chrome
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@v2
 
       - name: Run PWA static, parity & CDP E2E tests
         env:
@@ -70,8 +70,8 @@ jobs:
             target: x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable

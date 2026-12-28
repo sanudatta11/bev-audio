@@ -1,4 +1,4 @@
-/* BE 6 Audio — Design System (Stitch project 14406854478169670640)
+/* BEV Audio — Design System (Stitch project 14406854478169670640)
  * Carbon-graphite dark default + warm alabaster light theme.
  * Zero-build CSS: works 100% offline with zero external CDN dependencies.
  */
@@ -154,6 +154,7 @@ a:focus-visible {
   letter-spacing: -0.02em;
 }
 
+.rail-top .brand-link span { text-align: left; line-height: 1.15; max-width: 84px; }
 .brand-mark { color: var(--accent); flex-shrink: 0; }
 
 .icon-btn {

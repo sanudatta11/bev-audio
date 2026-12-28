@@ -1,7 +1,7 @@
 {
-  "name": "BE 6 Audio",
-  "short_name": "BE 6 Audio",
-  "description": "Local-first music library manager and USB preparation utility for the Mahindra BE 6 (16-speaker Harman Kardon).",
+  "name": "BEV Audio",
+  "short_name": "BEV Audio",
+  "description": "Local-first music library manager and USB preparation utility for Mahindra EVs.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#101112",

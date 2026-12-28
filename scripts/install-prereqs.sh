@@ -43,7 +43,7 @@ if ! command -v rustup >/dev/null; then
 fi
 run rustup toolchain install stable --profile minimal
 run rustup target add wasm32-unknown-unknown --toolchain stable
-run cargo +stable build --locked --bin be6
+run cargo +stable build --locked --bin bevaudio
 if ! node -e 'process.exit(Number(parseInt(process.versions.node)<20))' 2>/dev/null; then
     run npm install --prefix target/node-tools --no-package-lock node@22
     export PATH="$PWD/target/node-tools/node_modules/.bin:$PATH"
@@ -52,4 +52,4 @@ fi
 run npm --prefix desktop ci
 run ffmpeg -version
 run ffprobe -version
-run ./target/debug/be6 --help
+run ./target/debug/bevaudio --help

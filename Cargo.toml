@@ -2,17 +2,17 @@
 resolver = "2"
 members = [
     "desktop/src-tauri",
-    "crates/be6-rules",
-    "crates/be6-core",
-    "crates/be6-cli",
-    "crates/be6-macos-helper",
+    "crates/bev-rules",
+    "crates/bev-core",
+    "crates/bev-cli",
+    "crates/bev-macos-helper",
 ]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-authors = ["BE 6 USB Music Contributors"]
+authors = ["BEV Audio Contributors"]
 
 [workspace.dependencies]
 anyhow = "1.0.102"

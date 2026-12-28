@@ -6,7 +6,7 @@ async fn execute(
     progress: tauri::ipc::Channel<(usize, usize)>,
 ) -> Result<serde_json::Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        be6_cli::desktop(args, |done, total| {
+        bev_cli::desktop(args, |done, total| {
             let _ = progress.send((done, total));
         })
     })
@@ -32,5 +32,5 @@ fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![execute, browse])
         .run(tauri::generate_context!())
-        .expect("error while running BE 6 USB Music desktop app");
+        .expect("error while running BEV Audio desktop app");
 }

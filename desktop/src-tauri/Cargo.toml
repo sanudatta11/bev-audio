@@ -1,16 +1,16 @@
 [package]
-name = "be6-desktop"
+name = "bev-audio-desktop"
 version.workspace = true
 edition.workspace = true
-authors.workspace = true
+authors = ["BEV Audio Contributors"]
 license.workspace = true
-description = "Local audio library and USB music manager for the Mahindra BE 6"
+description = "Local audio library and USB music manager for Mahindra EVs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-be6-cli = { path = "../../crates/be6-cli" }
+bev-cli = { path = "../../crates/bev-cli" }
 rfd = { version = "0.15", default-features = false, features = ["gtk3"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -1,12 +1,12 @@
-// BE 6 Audio — Zero-build offline PWA (mirrors crates/be6-rules safety rules)
+// BEV Audio — Zero-build offline PWA (mirrors crates/bev-rules safety rules)
 // Never uploads audio, never stores secrets, never formats drives from the browser.
 
 const STORAGE_KEYS = {
-  onboarding: "be6_onboarding_seen_v1",
-  theme: "be6_theme_v1",
-  tests: "be6_vehicle_tests_v1",
-  playlists: "be6_playlists_v1",
-  settings: "be6_settings_v1"
+  onboarding: "bev_onboarding_seen_v1",
+  theme: "bev_theme_v1",
+  tests: "bev_vehicle_tests_v1",
+  playlists: "bev_playlists_v1",
+  settings: "bev_settings_v1"
 };
 
 const VALID_VIEWS = new Set([
@@ -40,7 +40,7 @@ const REFERENCE_CATALOG = [
     id: "ref-01",
     index: "01",
     title: "Spatial Horizon (7.1.4)",
-    artist: "BE 6 Reference Suite",
+    artist: "BEV Audio Reference Suite",
     format: "E-AC-3 JOC",
     kind: "atmos",
     ext: "m4a",
@@ -127,14 +127,14 @@ const REFERENCE_CATALOG = [
 ];
 
 const SAMPLE_PLAYLIST_TRACKS = [
-  { artist: "BE 6 Reference Suite", title: "Spatial Horizon (7.1.4)", ext: "m4a", format: "E-AC-3 JOC", kind: "atmos", ready: false },
+  { artist: "BEV Audio Reference Suite", title: "Spatial Horizon (7.1.4)", ext: "m4a", format: "E-AC-3 JOC", kind: "atmos", ready: false },
   { artist: "Kochi Sessions", title: "Monsoon Glass (24/96)", ext: "flac", format: "FLAC 24/96", kind: "lossless", ready: false },
   { artist: "Harman Acoustic Lab", title: "Midnight Expressway", ext: "m4a", format: "E-AC-3 JOC", kind: "atmos", ready: false },
   { artist: "Channel Verify Lab", title: "5.1 Non-Atmos Control", ext: "mp4", format: "E-AC-3 5.1", kind: "stereo", ready: false },
   { artist: "Sana Kulkarni", title: "Coastal Highway Stereo", ext: "mp3", format: "MP3 320", kind: "stereo", ready: false }
 ];
 
-// --- Portable rules mirroring crates/be6-rules & catalog URL parser ---
+// --- Portable rules mirroring crates/bev-rules & catalog URL parser ---
 function stripQuery(raw) {
   return String(raw || "").split(/[?#]/)[0];
 }
@@ -704,7 +704,7 @@ function addTrackToPlaylist(track) {
 
 function loadSamplePlaylist() {
   const pl = activePlaylist();
-  pl.name = "BE 6 Atmos Demo";
+  pl.name = "BEV Audio Atmos Demo";
   pl.tracks = SAMPLE_PLAYLIST_TRACKS.map((t) => ({ ...t }));
   for (const t of pl.tracks) {
     if (!state.library.some((x) => x.title === t.title && x.artist === t.artist)) {
@@ -727,7 +727,7 @@ function loadSamplePlaylist() {
   renderDownloads();
   renderLibrary();
   renderSyncSummary();
-  showToast("Loaded sample BE 6 playlist (5 tracks)");
+  showToast("Loaded sample EV playlist (5 tracks)");
 }
 
 function renderPlaylists() {
@@ -1015,7 +1015,7 @@ function renderSyncSummary() {
   }
   document.getElementById("rev-count").textContent = String(pl.tracks.length);
   document.getElementById("rev-pref").textContent = pl.preference || state.settings.preference;
-  document.getElementById("rev-profile").textContent = pl.profile || state.settings.profile;
+  document.getElementById("rev-profile").textContent = (pl.profile || state.settings.profile) === "be6-dual" ? "BE 6 dual partition" : "Music only";
   const blockedEl = document.getElementById("rev-blocked");
   blockedEl.textContent = String(blocked);
   blockedEl.className = blocked === 0 ? "kpi-val ok" : "kpi-val err";
@@ -1050,9 +1050,9 @@ function downloadJsonFile(filename, data) {
 document.getElementById("export-job-btn").addEventListener("click", () => {
   try {
     const job = buildPortableJob();
-    downloadJsonFile("be6-job.json", job);
-    logLine(`Exported be6-job.json (${job.tracks.length} tracks). Run: be6 job import ./be6-job.json`);
-    showToast("Exported be6-job.json");
+    downloadJsonFile("bev-job.json", job);
+    logLine(`Exported bev-job.json (${job.tracks.length} tracks). Run: bevaudio job import ./bev-job.json`);
+    showToast("Exported bev-job.json");
   } catch (err) {
     logLine(`ERROR: ${err.message}`);
     showToast(err.message);
@@ -1061,7 +1061,7 @@ document.getElementById("export-job-btn").addEventListener("click", () => {
 
 document.getElementById("sync-folder-btn").addEventListener("click", () => {
   if (!("showDirectoryPicker" in window)) {
-    logLine("Direct folder access is not supported in this browser. Export be6-job.json instead.");
+    logLine("Direct folder access is not supported in this browser. Export bev-job.json instead.");
     showToast("Use Chrome/Edge for direct copy, or export job file.");
     return;
   }
@@ -1078,7 +1078,7 @@ document.getElementById("audio-files").addEventListener("change", async (ev) => 
       showToast("Blocked DASHCAM folder");
       return;
     }
-    const sub = await dirHandle.getDirectoryHandle(sanitizeFilename(activePlaylist().name || "BE6"), { create: true });
+    const sub = await dirHandle.getDirectoryHandle(sanitizeFilename(activePlaylist().name || "BEV Audio"), { create: true });
     for (const file of files) {
       const safeName = sanitizeFilename(file.name);
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -1104,13 +1104,28 @@ async function sha256Hex(bytes) {
 }
 
 // --- 07: Playback Tests ---
+const vehicleInput = document.getElementById("tst-veh");
+const firmwareInput = document.getElementById("tst-fw");
+const lastTest = state.vehicleTests[0];
+if (lastTest) {
+  vehicleInput.value = lastTest.vehicle || "";
+  firmwareInput.value = lastTest.firmware === "unknown" ? "" : lastTest.firmware || "";
+}
+vehicleInput.addEventListener("input", renderVehicleTests);
+firmwareInput.addEventListener("input", renderVehicleTests);
+
 function renderVehicleTests() {
+  const vehicle = vehicleInput.value.trim().toLowerCase();
+  const firmware = firmwareInput.value.trim().toLowerCase() || "unknown";
+  const models = new Set(state.vehicleTests.map(r => r.vehicle).filter(Boolean));
+  document.getElementById("ev-models").replaceChildren(...Array.from(models, model => new Option(model, model)));
   const tbody = document.querySelector("#tst-table tbody");
   const checklistBody = document.getElementById("tst-checklist-body");
   const summaryPill = document.getElementById("tst-summary-pill");
 
   const latestByCode = new Map();
   for (const r of state.vehicleTests) {
+    if ((r.vehicle || "").trim().toLowerCase() !== vehicle || (r.firmware || "unknown").trim().toLowerCase() !== firmware) continue;
     if (!latestByCode.has(r.code)) latestByCode.set(r.code, r);
   }
   summaryPill.textContent = `${latestByCode.size} / ${TEST_SCENARIOS.length} recorded`;
@@ -1148,6 +1163,7 @@ function renderVehicleTests() {
         : "pill err";
     return `
       <tr>
+        <td>${esc(r.vehicle || "Unspecified")}</td>
         <td class="mono">${esc(r.firmware)}</td>
         <td class="mono">${esc(r.code)}</td>
         <td><span class="${pillClass}">${esc(r.status)}</span></td>
@@ -1159,7 +1175,12 @@ function renderVehicleTests() {
 
 function recordVehicleTest(code, status) {
   const firmware = document.getElementById("tst-fw").value.trim() || "unknown";
-  const vehicle = document.getElementById("tst-veh").value.trim() || "BE 6";
+  const vehicle = vehicleInput.value.trim();
+  if (!vehicle) {
+    vehicleInput.focus();
+    showToast("Enter your EV model before recording a test.");
+    return;
+  }
   state.vehicleTests.unshift({
     vehicle,
     firmware,
@@ -1180,8 +1201,8 @@ document.getElementById("save-tst-btn").addEventListener("click", () => {
 });
 
 document.getElementById("export-tst-btn").addEventListener("click", () => {
-  downloadJsonFile("be6-vehicle-tests.json", state.vehicleTests);
-  showToast("Exported be6-vehicle-tests.json");
+  downloadJsonFile("bev-vehicle-tests.json", state.vehicleTests);
+  showToast("Exported bev-vehicle-tests.json");
 });
 
 // --- 08: Audio Pack Import ---
@@ -1288,7 +1309,7 @@ document.getElementById("set-default-profile").addEventListener("change", (ev) =
 });
 
 document.getElementById("export-state-btn").addEventListener("click", () => {
-  downloadJsonFile("be6-audio-backup.json", {
+  downloadJsonFile("bev-audio-backup.json", {
     settings: state.settings,
     playlists: state.playlists,
     vehicleTests: state.vehicleTests
@@ -1301,6 +1322,8 @@ document.getElementById("reset-data-btn").addEventListener("click", () => {
     try { localStorage.removeItem(k); } catch {}
   });
   state.vehicleTests = [];
+  vehicleInput.value = "";
+  firmwareInput.value = "";
   state.playlists = [{ id: "pl-roadtrip", name: "RoadTrip", preference: "atmos-preferred", profile: "be6-dual", tracks: [] }];
   state.activePlaylistId = "pl-roadtrip";
   state.downloads = [];

@@ -1,0 +1,19 @@
+[package]
+name = "bev-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "bevaudio"
+path = "src/main.rs"
+
+[dependencies]
+bev-core = { path = "../bev-core" }
+chrono.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
