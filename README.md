@@ -58,7 +58,7 @@ On Windows, extract the ZIP and double-click **Start-BEV-Audio.cmd** to open a c
 
 Windows uses Get-Disk to discover physical USB disks. Select a mounted music volume and preview the sync before copying. Native eject is experimental. If Windows declines the request, close open files and use Safely Remove Hardware.
 
-- **Live web app (GitHub Pages):** `https://sanudatta11.github.io/bev-audio/` *(when Pages is enabled for this repo)*
+- **Live web app:** `https://bevaudio.soumyajitdutta.com/` (also `https://bev-audio.soumyajitdutta.com/`)
 
 ### 1. Launch the app locally
 
