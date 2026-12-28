@@ -28,8 +28,6 @@ Run it directly in your browser, install it as a standalone app (PWA), or pair i
 
 ## Screenshots
 
-These screenshots show the earlier BE 6 branding.
-
 | First-Time Setup | Discover (Dark) |
 | --- | --- |
 | ![First-Time Setup](docs/screenshots/01-first-time-setup.png) | ![Discover Dark](docs/screenshots/02-discover.png) |
