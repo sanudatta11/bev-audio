@@ -1003,6 +1003,60 @@ document.querySelectorAll("[data-usb-mode]").forEach((btn) => {
   });
 });
 
+document.querySelectorAll("[data-go-view]").forEach((btn) => {
+  btn.addEventListener("click", () => setView(btn.dataset.goView));
+});
+
+const usbCheckBtn = document.getElementById("usb-check-btn");
+if (usbCheckBtn) {
+  usbCheckBtn.addEventListener("click", async () => {
+    const resultEl = document.getElementById("usb-check-result");
+    const nextBtn = document.getElementById("usb-next-btn");
+    if (!("showDirectoryPicker" in window)) {
+      resultEl.hidden = false;
+      resultEl.innerHTML = "<strong>Browser note:</strong> Direct USB folder check works in Desktop Chrome or Edge. In Safari/Firefox, you can still build playlists and export <code>bev-job.json</code> for the desktop app.";
+      nextBtn.hidden = false;
+      return;
+    }
+    try {
+      const dirHandle = await window.showDirectoryPicker({ mode: "read" });
+      const name = dirHandle.name || "USB Drive";
+      if (name.toUpperCase() === "DASHCAM") {
+        resultEl.hidden = false;
+        resultEl.innerHTML = "<strong>Wrong folder selected (<code>DASHCAM</code>):</strong> Please select the <code>MUSIC</code> partition instead so dashcam recordings stay untouched.";
+        nextBtn.hidden = true;
+        return;
+      }
+      let topFolders = 0;
+      let audioFiles = 0;
+      let hasPlaylists = false;
+      let hasDashcam = false;
+      for await (const entry of dirHandle.values()) {
+        if (entry.kind === "directory") {
+          topFolders++;
+          const upper = entry.name.toUpperCase();
+          if (upper === "PLAYLISTS") hasPlaylists = true;
+          if (upper === "DASHCAM") hasDashcam = true;
+        } else if (entry.kind === "file" && /\.(flac|m4a|mp3|aac|mp4|wav)$/i.test(entry.name)) {
+          audioFiles++;
+        }
+      }
+      const notes = [];
+      if (hasDashcam) notes.push("<code>DASHCAM</code> folder detected (protected automatically)");
+      if (hasPlaylists) notes.push("<code>Playlists</code> folder ready");
+      if (audioFiles > 0) notes.push(`${audioFiles} audio file(s) at root`);
+      resultEl.hidden = false;
+      resultEl.innerHTML = `<strong>Ready: <code>${escapeHtml(name)}</code></strong> — ${topFolders} folder(s) found${notes.length ? " · " + notes.join(" · ") : ""}. Click <strong>Next: Pick music →</strong> to build or sync your playlists.`;
+      nextBtn.hidden = false;
+      showToast(`USB drive "${name}" is ready`);
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      resultEl.hidden = false;
+      resultEl.textContent = `Could not inspect folder: ${err.message || err}`;
+    }
+  });
+}
+
 // --- 06: Sync & Verify ---
 function renderSyncSummary() {
   const pl = activePlaylist();

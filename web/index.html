@@ -402,6 +402,20 @@
         </header>
 
         <div class="view-body">
+          <div class="card" id="usb-connect-card">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+              <div>
+                <div class="card-title">1. Check your USB drive</div>
+                <p class="card-sub">Plug in your USB drive, click <strong>Select USB drive</strong>, and pick the <code>MUSIC</code> drive (or USB root). We’ll check if it’s safe and ready.</p>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <button id="usb-check-btn" class="btn primary" type="button">Select USB drive</button>
+                <button id="usb-next-btn" class="btn secondary" type="button" data-go-view="playlists" hidden>Next: Pick music →</button>
+              </div>
+            </div>
+            <div id="usb-check-result" class="status-banner" style="margin-top:12px;" hidden></div>
+          </div>
+
           <div class="card">
             <div class="form-row">
               <label class="field">Drive capacity (GB)
@@ -532,6 +546,20 @@
         </header>
 
         <div class="view-body">
+          <div class="card" id="usb-connect-card">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+              <div>
+                <div class="card-title">1. Check your USB drive</div>
+                <p class="card-sub">Plug in your USB drive, click <strong>Select USB drive</strong>, and pick the <code>MUSIC</code> drive (or USB root). We’ll check if it’s safe and ready.</p>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <button id="usb-check-btn" class="btn primary" type="button">Select USB drive</button>
+                <button id="usb-next-btn" class="btn secondary" type="button" data-go-view="playlists" hidden>Next: Pick music →</button>
+              </div>
+            </div>
+            <div id="usb-check-result" class="status-banner" style="margin-top:12px;" hidden></div>
+          </div>
+
           <div class="card">
             <div class="form-row">
               <label class="field">Vehicle
