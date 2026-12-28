@@ -3,12 +3,41 @@ use serde_json::Value;
 use std::path::Path;
 use std::process::Command;
 
+pub(crate) fn media_command(bin: &str) -> Command {
+    let bundled = std::env::current_exe()
+        .ok()
+        .and_then(|exe| {
+            Some(
+                exe.parent()?
+                    .join(format!("be6-{}{}", bin, std::env::consts::EXE_SUFFIX)),
+            )
+        })
+        .filter(|path| path.is_file());
+    let mut cmd = Command::new(bundled.unwrap_or_else(|| bin.into()));
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x08000000);
+    }
+    cmd
+}
+
 fn tool_exists(bin: &str) -> bool {
-    Command::new(bin)
-        .arg("-version")
+    media_command(bin)
+        .arg(match bin {
+            "7z" | "7zz" => "i",
+            "diskutil" => "list",
+            "mediainfo" => "--Version",
+            _ => "-version",
+        })
         .output()
-        .map(|_| true)
-        .or_else(|_| Command::new("which").arg(bin).output().map(|o| o.status.success()))
+        .map(|out| out.status.success())
+        .or_else(|_| {
+            Command::new("which")
+                .arg(bin)
+                .output()
+                .map(|o| o.status.success())
+        })
         .unwrap_or(false)
 }
 
@@ -16,7 +45,7 @@ pub fn detect_tools() -> ToolStatus {
     ToolStatus {
         ffprobe: tool_exists("ffprobe"),
         mediainfo: tool_exists("mediainfo"),
-        seven_zip: tool_exists("7z") || tool_exists("7zz"),
+        seven_zip: find_7z_binary().is_some(),
         diskutil: tool_exists("diskutil"),
     }
 }
@@ -35,17 +64,11 @@ pub fn find_7z_binary() -> Option<&'static str> {
 /// Enforces strict Atmos qualification: requires explicit E-AC-3 JOC / Dolby Atmos
 /// stream metadata — ordinary E-AC-3, 5.1, or filename alone never qualifies.
 pub fn inspect_audio_file(path: &Path) -> InspectionResult {
-    let tools = detect_tools();
-    if tools.ffprobe {
-        if let Some(res) = inspect_with_ffprobe(path) {
-            return res;
-        }
-    }
-    inspect_fallback_by_extension(path)
+    inspect_with_ffprobe(path).unwrap_or_else(|| inspect_fallback_by_extension(path))
 }
 
 fn inspect_with_ffprobe(path: &Path) -> Option<InspectionResult> {
-    let output = Command::new("ffprobe")
+    let output = media_command("ffprobe")
         .args([
             "-v",
             "quiet",
@@ -225,19 +248,33 @@ pub fn classify_ffprobe_json(json: &Value, _path: &Path) -> InspectionResult {
     } else if is_eac3 && has_joc {
         (AudioCategory::Atmos, AtmosConfidence::ConfirmedJoc)
     } else if is_eac3 {
-        notes.push("E-AC-3 stream without explicit JOC/Atmos metadata; classified as non-Atmos surround".to_string());
+        notes.push(
+            "E-AC-3 stream without explicit JOC/Atmos metadata; classified as non-Atmos surround"
+                .to_string(),
+        );
         (AudioCategory::SurroundNonAtmos, AtmosConfidence::NotAtmos)
-    } else if matches!(codec.as_deref(), Some("flac") | Some("alac") | Some("pcm_s16le") | Some("pcm_s24le")) {
+    } else if matches!(
+        codec.as_deref(),
+        Some("flac") | Some("alac") | Some("pcm_s16le") | Some("pcm_s24le")
+    ) {
         if let Some(sr) = sample_rate_hz {
             if sr > 96_000 {
-                notes.push(format!("sample rate {sr} Hz exceeds guide 96 kHz reference"));
+                notes.push(format!(
+                    "sample rate {sr} Hz exceeds guide 96 kHz reference"
+                ));
             }
         }
         (AudioCategory::Lossless, AtmosConfidence::NotAtmos)
     } else if matches!(channels, Some(c) if c > 2) {
-        notes.push(format!("multi-channel ({}) without Atmos JOC evidence", channels.unwrap_or(0)));
+        notes.push(format!(
+            "multi-channel ({}) without Atmos JOC evidence",
+            channels.unwrap_or(0)
+        ));
         (AudioCategory::SurroundNonAtmos, AtmosConfidence::NotAtmos)
-    } else if matches!(codec.as_deref(), Some("mp3") | Some("aac") | Some("opus") | Some("vorbis")) {
+    } else if matches!(
+        codec.as_deref(),
+        Some("mp3") | Some("aac") | Some("opus") | Some("vorbis")
+    ) {
         (AudioCategory::StereoLossy, AtmosConfidence::NotAtmos)
     } else {
         notes.push("unrecognized or untested codec".to_string());

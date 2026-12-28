@@ -17,3 +17,10 @@ desktop/src-tauri/target/
 .DS_Store
 ._*
 Thumbs.db
+/dist/
+/desktop/src-tauri/gen/
+/desktop/src-tauri/binaries/
+/desktop/src-tauri/icons/android/
+/desktop/src-tauri/icons/ios/
+/desktop/src-tauri/icons/Square*
+/desktop/src-tauri/icons/StoreLogo.png

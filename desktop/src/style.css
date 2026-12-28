@@ -1,0 +1,226 @@
+/* BE 6 Audio — Design System (Stitch project 14406854478169670640)
+ * Carbon-graphite dark default + warm alabaster light theme.
+ * Zero-build CSS: works 100% offline with zero external CDN dependencies.
+ */
+
+:root,
+:root[data-theme="dark"] {
+  --bg: #101112;
+  --surface-low: #17191a;
+  --surface: #202224;
+  --surface-high: #282b2e;
+  --text: #f2f0eb;
+  --text-muted: #a3a4a2;
+  --border: #303234;
+  --border-strong: #4a4d50;
+  --outline: #858987;
+  --accent: #f47a42;
+  --on-accent: #101112;
+  --accent-tint: rgba(244, 122, 66, 0.14);
+  --warning: #e5ab58;
+  --warning-tint: rgba(229, 171, 88, 0.14);
+  --success: #8ab69a;
+  --success-tint: rgba(138, 182, 154, 0.14);
+  --error: #e16c66;
+  --error-tint: rgba(225, 108, 102, 0.14);
+  --hatch-a: #181a1c;
+  --hatch-b: #202326;
+  --shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="light"] {
+  --bg: #f5f3ee;
+  --surface-low: #ece9e2;
+  --surface: #e2dfd7;
+  --surface-high: #d8d4cb;
+  --text: #141516;
+  --text-muted: #4a4c4b;
+  --border: #d0ccc3;
+  --border-strong: #aba69b;
+  --outline: #6e706e;
+  --accent: #c34e18;
+  --on-accent: #ffffff;
+  --accent-tint: rgba(195, 78, 24, 0.12);
+  --warning: #9a640e;
+  --warning-tint: rgba(154, 100, 14, 0.12);
+  --success: #2f6e4a;
+  --success-tint: rgba(47, 110, 74, 0.12);
+  --error: #a63631;
+  --error-tint: rgba(166, 54, 49, 0.12);
+  --hatch-a: #e8e5dd;
+  --hatch-b: #dfdbd2;
+  --shadow: 0 18px 48px rgba(20, 21, 22, 0.14);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 system-ui;
+  margin: 0;
+}
+.shell {
+  display: grid;
+  grid-template-columns: clamp(165px, 22vw, 245px) 1fr;
+}
+aside {
+  padding: 25px 14px;
+  min-height: 100vh;
+  background: var(--surface-low);
+  border-right: 1px solid var(--border);
+}
+aside h2 {
+  margin: 5px 14px 35px;
+}
+em,
+small,
+summary {
+  color: var(--accent);
+  font-style: normal;
+}
+small {
+  letter-spacing: 0.16em;
+  font-weight: bold;
+}
+main {
+  padding: 5vw;
+  min-width: 0;
+  max-width: 1100px;
+}
+h1 {
+  font-size: 36px;
+  margin: 6px 0 24px;
+}
+h2 {
+  font-size: 20px;
+}
+p,
+label {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+section,
+article {
+  padding: 20px;
+  background: var(--surface-low);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  margin: 14px 0;
+}
+article,
+.stats {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.stats button {
+  flex: 1;
+  font-size: 18px;
+  padding: 26px 8px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  padding: 10px 14px;
+  border-radius: 9px;
+  margin: 4px 5px 4px 0;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button {
+  font-weight: 600;
+}
+aside button {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border-color: transparent;
+}
+button:hover,
+[aria-current="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+label,
+input,
+select {
+  display: block;
+  width: 100%;
+}
+label {
+  margin: 14px 0 6px;
+}
+input,
+select {
+  color: var(--text);
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 360px;
+  overflow: auto;
+}
+[role="alert"] {
+  color: var(--error);
+}
+[role="status"] {
+  position: sticky;
+  bottom: 12px;
+  background: var(--surface);
+  padding: 16px;
+}
+progress {
+  accent-color: var(--accent);
+}
+.path {
+  display: flex;
+  gap: 8px;
+}
+.path input {
+  min-width: 0;
+}
+.review {
+  max-height: 340px;
+  overflow: auto;
+  margin-bottom: 18px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+th,
+td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+td p {
+  margin: 2px 0;
+  font-size: 13px;
+}

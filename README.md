@@ -2,7 +2,7 @@
 
 A local-first, privacy-respecting web app for preparing, organizing, and verifying USB music for the **Mahindra BE 6** (16-speaker Harman Kardon / AdrenoX) — with no Gaana dependency and zero cloud uploads.
 
-Run it directly in your browser, install it as a standalone app (PWA), or pair it with the companion CLI/desktop app when you need full disk partitioning or `ffprobe` inspection.
+Run it directly in your browser, install it as a standalone app (PWA), or pair it with the companion CLI/desktop app when you need native sync or `ffprobe` inspection.
 
 > **Your music stays on your device.** Audio files are never uploaded, credentials are never stored in exported jobs, and the browser app never erases or formats a USB drive.
 
@@ -48,7 +48,12 @@ Run it directly in your browser, install it as a standalone app (PWA), or pair i
 
 ### Downloads & Live Website
 
-- **Pre-built releases (macOS, Windows, Web PWA):** [GitHub Releases](https://github.com/sanudatta11/mahindra-be6-usb-music/releases/latest)
+Testing builds target Windows 11 x64, macOS Apple Silicon and Linux x64. Run `make prereqs` and `make dev` for the desktop app or `make release` for local packages in `dist/`. The installer and CLI archive include ffprobe and 7-Zip. Formatting is disabled on every platform pending hardware qualification.
+
+On Windows, extract the ZIP and double-click **Start-BE6.cmd** to open a command prompt. For v0.1.0, open PowerShell in the extracted folder and run **.\be6.exe --help**. The executable exits after each command.
+
+Windows uses Get-Disk to discover physical USB disks. Select a mounted music volume and preview the sync before copying. Native eject is experimental. If Windows declines the request, close open files and use Safely Remove Hardware.
+
 - **Live web app (GitHub Pages):** `https://sanudatta11.github.io/mahindra-be6-usb-music/` *(when Pages is enabled for this repo)*
 
 ### 1. Launch the app locally
@@ -72,7 +77,7 @@ In Chrome, Edge, or supported browsers, click the **Install** icon in the top-le
 | All 10 screens, layout preview & pack check | Supported | Supported |
 | Offline PWA install | Supported | Supported |
 | Direct copy to `MUSIC` folder + SHA-256 verify | **Supported** | Export `be6-job.json` |
-| Partitioning / erasing a blank USB drive | Use CLI / desktop app | Use CLI / desktop app |
+| Partitioning / erasing a blank USB drive | Disabled pending validation | Disabled pending validation |
 
 ---
 
@@ -130,4 +135,4 @@ Contributions are welcome! Here is the fastest way to get up and running:
    ```
 4. **Open a pull request** from a feature branch describing what changed and confirming Dark, Light, and mobile (`390×844`) views look clean if you touched UI.
 
-For architecture details, the full **`be6` CLI** reference, the **Tauri 2 desktop scaffold**, **WebAssembly rules**, and safety invariants, read the **[Developer Guide (docs/DEVELOPMENT.md)](docs/DEVELOPMENT.md)**. See **[TASKS.md](TASKS.md)** for open roadmap items.
+For architecture details, the full **`be6` CLI** reference, the **Tauri 2 desktop application**, **WebAssembly rules**, and safety invariants, read the **[Developer Guide (docs/DEVELOPMENT.md)](docs/DEVELOPMENT.md)**. See **[TASKS.md](TASKS.md)** for open roadmap items.

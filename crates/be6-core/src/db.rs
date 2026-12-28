@@ -1,7 +1,6 @@
 use crate::error::{Be6Error, Result};
 use crate::models::{
-    DrivePlan, DrivePlanStatus, Playlist, SyncPlan, SyncPlanStatus, TrackRecord,
-    VehicleTestRecord,
+    DrivePlan, DrivePlanStatus, Playlist, SyncPlan, SyncPlanStatus, TrackRecord, VehicleTestRecord,
 };
 use crate::APP_NAME;
 use chrono::Utc;
@@ -86,6 +85,10 @@ impl Database {
                 updated_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS sync_bindings (
+                plan_id TEXT PRIMARY KEY,
+                identity TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS sync_plans (
                 plan_id TEXT PRIMARY KEY,
                 device_id TEXT NOT NULL,
@@ -296,11 +299,29 @@ impl Database {
         Ok(())
     }
 
+    pub fn bind_volume(&self, plan: &str, identity: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO sync_bindings VALUES (?1, ?2)",
+            params![plan, identity],
+        )?;
+        Ok(())
+    }
+    pub fn volume_binding(&self, plan: &str) -> Result<Option<String>> {
+        Ok(self
+            .conn
+            .query_row(
+                "SELECT identity FROM sync_bindings WHERE plan_id=?1",
+                [plan],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
     pub fn get_sync_plan(&self, plan_id: &str) -> Result<SyncPlan> {
         let json: Option<String> = self
             .conn
             .query_row(
-                "SELECT payload_json FROM sync_plans WHERE plan_id = ?1",
+                "SELECT payload_json FROM sync_plans WHERE plan_id = ?1 AND status != 'invalidated'",
                 params![plan_id],
                 |row| row.get(0),
             )
@@ -407,5 +428,51 @@ impl Database {
             }
         }
         Ok(out)
+    }
+}
+
+impl Database {
+    pub fn delete_playlist(&self, name: &str) -> Result<()> {
+        self.get_playlist_by_name(name)?;
+        self.conn
+            .execute("DELETE FROM playlists WHERE name=?1", [name])?;
+        Ok(())
+    }
+    pub fn save_queue(&self, name: &str, ids: &[String]) -> Result<Playlist> {
+        if ids.is_empty() || name.trim().is_empty() {
+            return Err(Be6Error::InspectionFailed(
+                "Enter a playlist name and select tracks".into(),
+            ));
+        }
+        let tracks = self.list_tracks()?;
+        let mut entries = Vec::new();
+        for id in ids {
+            let t = tracks
+                .iter()
+                .find(|t| &t.id == id)
+                .ok_or_else(|| Be6Error::InspectionFailed(format!("Unknown track {id}")))?;
+            entries.push(crate::models::PlaylistEntry {
+                position: entries.len() + 1,
+                isrc: t.isrc.clone(),
+                title: t.title.clone(),
+                artist: t.artist.clone(),
+                album: t.album.clone(),
+                edition: t.edition.clone(),
+                duration_secs: t.duration_secs,
+                preferred_format: None,
+                public_url: None,
+                matched_track_id: Some(id.clone()),
+                match_reason: Some("local selection".into()),
+            });
+        }
+        let playlist = Playlist {
+            id: uuid::Uuid::new_v4().to_string(),
+            name: name.into(),
+            source_kind: "local".into(),
+            entries,
+            updated_at: chrono::Utc::now(),
+        };
+        self.save_playlist(&playlist)?;
+        Ok(playlist)
     }
 }

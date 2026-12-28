@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "desktop/src-tauri",
     "crates/be6-rules",
     "crates/be6-core",
     "crates/be6-cli",

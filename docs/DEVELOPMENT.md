@@ -1,6 +1,6 @@
 # Developer Guide — BE 6 Audio
 
-This document covers the repository architecture, CLI reference, privileged helper, Tauri 2 desktop scaffold, WebAssembly rules, and testing workflow for contributors. For end-user features and getting started with the client app, see [README.md](../README.md).
+This document covers the repository architecture, CLI reference, privileged helper, Tauri 2 desktop application, WebAssembly rules, and testing workflow for contributors. For end-user features and getting started with the client app, see [README.md](../README.md).
 
 ---
 
@@ -13,7 +13,7 @@ This document covers the repository architecture, CLI reference, privileged help
 | `crates/be6-cli` | `be6` CLI exposing all workflows with `--json`, `--db`, stable exit codes, and interactive confirmation on `drive apply`. |
 | `crates/be6-macos-helper` | Validated privileged macOS disk-helper binary (reads `HelperFormatRequest` JSON on stdin, refuses `disk0`/unsafe targets, dry-run by default, `--execute` guarded until code-signed). |
 | `web/` | Zero-build installable PWA (Stitch `BE 6 Audio` design system): dark/light themes, 10 screens, direct folder sync via File System Access API (Chrome/Edge), `be6-job.json` export fallback (Safari/Firefox), USB layout preview, 11-part archive checker, and BE 6 playback test log. |
-| `desktop/` | Tauri 2 + React + TypeScript desktop app scaffold wired to `be6-core`. |
+| `desktop/` | Tauri 2 + React + TypeScript desktop app using the shared command dispatcher and `be6-core`. |
 | `tests/pwa_e2e.mjs` | Static, design-token, rule-parity, and live headless Chrome CDP E2E tests for `web/`. |
 | `docs/screenshots/` | Rendered desktop, light-mode, and mobile screenshots used in `README.md`. |
 | `TASKS.md` | Tracker for completed offline items and remaining external/hardware items. |
@@ -27,6 +27,23 @@ This document covers the repository architecture, CLI reference, privileged help
 - **Node.js** (v20+) — required for `tests/pwa_e2e.mjs` and the `desktop/` frontend
 - **Google Chrome / Chromium** — optional, enables the live headless Chrome CDP portion of `tests/pwa_e2e.mjs`
 - **Optional:** `7z` / `7zz` (for extracting the 11-part `BE6_Audio.7z.001`–`.011` archive), `mediainfo`, `wasm-pack`
+
+### Automated setup
+
+Run these commands from the repository root. The preview makes no changes.
+
+```sh
+make preview-prereqs
+make prereqs
+# Open a fresh terminal after setup, then run from the repository root
+make release
+```
+
+- **Windows x64** uses PowerShell and WinGet. If GNU Make is missing, run `winget install --exact --id GnuWin32.Make` and reopen PowerShell. Alternatively, skip Make and run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/install-prereqs.ps1`.
+- **macOS** needs Homebrew and Apple Command Line Tools. Run `xcode-select --install` if Make is missing.
+- **Ubuntu 24.04 / Debian 12+** uses apt. Bootstrap with `sudo apt-get update && sudo apt-get install -y make`. When Node is older than 20, setup installs Node 22 under target/node-tools and prints a PATH command.
+
+Setup installs build tools, stable Rust with the WebAssembly target, FFmpeg/ffprobe, 7-Zip, Node and desktop frontend dependencies. It builds the debug CLI and checks startup. Package managers can request administrator privileges. Windows setup accepts WinGet source and package agreements. Chrome, MediaInfo and wasm-pack remain optional. Run `make doctor` to inspect the toolchain.
 
 Verify detected tools:
 
@@ -155,7 +172,9 @@ printf '%s' '{"schema_version":1,"plan_id":"drv-1","device_id":"disk4","device_n
   | ./target/debug/be6-macos-helper
 ```
 
-## Tauri 2 Desktop Scaffold
+## Tauri 2 Desktop
+
+Use `make dev-web` for the independent PWA. Use `make dev` for Tauri or run the following commands manually.
 
 ```sh
 cd desktop
@@ -195,16 +214,16 @@ Three GitHub Actions workflows live in `.github/workflows/`:
 
 - **`ci.yml`** — Runs on pushes and pull requests to `main`: Rust workspace tests (with `ffmpeg`), `wasm32-unknown-unknown` check on `be6-rules`, Node syntax + headless Chrome CDP E2E (`tests/pwa_e2e.mjs`), and release compile checks on macOS and Windows.
 - **`deploy-web.yml`** — Deploys the zero-build `web/` PWA to GitHub Pages whenever `web/**` changes on `main`. *(Note: GitHub Pages on private repos requires GitHub Pro/Team or making the repo public; alternatively, deploy `web/` to Cloudflare Pages.)*
-- **`release.yml`** — Triggered by `v*` tags (or manual `workflow_dispatch`): builds macOS (`arm64` & `x64`, `be6` + `be6-macos-helper`), Windows (`x64`, `be6.exe`), and Web PWA zip, computes `SHA256SUMS.txt`, and publishes a GitHub Release.
+- The manual `release.yml` workflow runs only in a private repository. It builds Windows x64 NSIS, macOS ARM64 DMG, Linux x64 AppImage and Debian installers, plus CLI archives, the web ZIP and SHA256SUMS.txt. Artifacts expire after 14 days. No GitHub release is created.
 
-To cut a new release:
+### Local testing
 
-```sh
-git tag -a v0.1.0 -m "BE 6 Audio v0.1.0"
-git push origin v0.1.0
-```
-
----
+- Run `make build-cli`, `make build-ui` or `make build` for host binaries. Use `make test` for the Rust, TypeScript and PWA syntax checks. The media integration tests need FFmpeg on PATH.
+- `make package` stages the host CLI, the macOS helper where applicable, ffprobe and 7-Zip. The CLI archive is unpacked and smoke-tested with an empty PATH for tool detection. `make release` runs tests before packaging. `make clean` removes generated output.
+- The graphical interface and CLI share the default SQLite library. Use `be6 playlist save Trip --track ID1 --track ID2` to replace a queue and `be6 playlist delete Trip` to remove it. IDs come from `be6 --json library list`.
+- Select a mounted volume from `be6 --json drives list`. Physical IDs are checked against the mounted root at preview and apply. Legacy logical IDs such as `usb-e2e` remain for local folder staging and do not identify hardware. To recover, preview again or reapply the same plan. Hash matches are journaled and conflicts require manual review.
+- Windows uses Storage cmdlets and Configuration Manager removal. macOS uses diskutil. Linux needs lsblk, findmnt and UDisks2. No production formatter is enabled.
+- Before distribution, validate clean offline installs and startup, bundled tool licensing, signing, notarization, helper authorization, protected-drive exclusions, 128 GB and 256 GB USB geometry, interrupted transfers, readback and safe eject on each host. Never use a disk containing needed data for destructive qualification.
 
 ## Contributing Workflow
 

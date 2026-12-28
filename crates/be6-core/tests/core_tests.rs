@@ -316,6 +316,30 @@ fn sync_writes_zero_unchanged_bytes_on_second_run_and_preserves_unrelated_files(
     fs::write(&copied_path, b"corrupted").unwrap();
     let v2 = verify_target(&db, "usb-1", usb_dir.path()).unwrap();
     assert_eq!(v2.files_mismatched, 1);
+
+    // The journal must not mask a changed destination or allow overwrites.
+    let retry = create_sync_plan(&db, "usb-1", usb_dir.path(), None, QualityPreference::AtmosPreferred, None).unwrap();
+    assert_eq!(retry.skip_unchanged_count, 0);
+    assert_eq!(apply_sync_plan(&db, lock_dir.path(), &retry.plan_id).unwrap().failed, 1);
+    assert_eq!(fs::read(&copied_path).unwrap(), b"corrupted");
+
+    // Simulate interruption after atomic publication and before journal commit.
+    fs::copy(&song_path, &copied_path).unwrap();
+    let mut progress = Vec::new();
+    use be6_core::sync::apply_sync_plan_with_progress;
+    let resumed = apply_sync_plan_with_progress(&db, lock_dir.path(), &retry.plan_id,
+        |done, total| progress.push((done, total))).unwrap();
+    assert_eq!(resumed.skipped_unchanged, 1);
+    assert_eq!(resumed.bytes_written, 0);
+    assert_eq!(progress, [(0, 1), (1, 1)]);
+    assert!(create_sync_plan(&db, "usb-1", &usb_dir.path().join("DashCam"), None, QualityPreference::Stereo, None).is_err());
+
+    let queue = db.save_queue("Road", &["trk-1".into()]).unwrap();
+    assert_eq!(queue.entries[0].matched_track_id.as_deref(), Some("trk-1"));
+    assert!(db.save_queue("Road", &["unknown".into()]).is_err());
+    assert_eq!(db.list_playlists().unwrap().len(), 1);
+    db.delete_playlist("Road").unwrap();
+    assert!(db.list_playlists().unwrap().is_empty());
 }
 
 #[test]

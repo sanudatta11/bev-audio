@@ -107,9 +107,7 @@ pub fn sanitize_filename(name: &str) -> String {
     let mut cleaned: String = nfc
         .chars()
         .map(|c| {
-            if c.is_control()
-                || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
-            {
+            if c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') {
                 '_'
             } else {
                 c
@@ -117,7 +115,9 @@ pub fn sanitize_filename(name: &str) -> String {
         })
         .collect();
 
-    cleaned = cleaned.trim_end_matches(|c| c == '.' || c == ' ').to_string();
+    cleaned = cleaned
+        .trim_end_matches(|c| c == '.' || c == ' ')
+        .to_string();
     if cleaned.is_empty() || cleaned == "." || cleaned == ".." {
         return "_track".to_string();
     }
@@ -143,7 +143,9 @@ pub fn case_insensitive_collision_key(path: &str) -> String {
 /// and joins it safely under `base`.
 pub fn resolve_safe_relative(base: &Path, rel: &str) -> Result<PathBuf> {
     if rel.is_empty() || rel.contains('\0') {
-        return Err(Be6Error::PathSafety(format!("invalid relative path: {rel:?}")));
+        return Err(Be6Error::PathSafety(format!(
+            "invalid relative path: {rel:?}"
+        )));
     }
     if rel.starts_with('/') || rel.starts_with('\\') {
         return Err(Be6Error::PathSafety(format!(
@@ -162,23 +164,27 @@ pub fn resolve_safe_relative(base: &Path, rel: &str) -> Result<PathBuf> {
     let rel_path = Path::new(rel);
     for comp in rel_path.components() {
         match comp {
-            Component::Normal(part) => out.push(part),
+            Component::Normal(part) => {
+                out.push(part);
+                if let Ok(meta) = out.symlink_metadata() {
+                    #[cfg(windows)]
+                    {
+                        use std::os::windows::fs::MetadataExt;
+                        if meta.file_attributes() & 0x400 != 0 {
+                            return Err(Be6Error::PathSafety("Reparse point in destination".into()));
+                        }
+                    }
+                    if meta.is_symlink() {
+                        return Err(Be6Error::PathSafety("Symlink in destination".into()));
+                    }
+                }
+            }
             Component::CurDir => {}
             Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
                 return Err(Be6Error::PathSafety(format!(
                     "path traversal or non-relative component rejected: {rel}"
                 )));
             }
-        }
-    }
-
-    // If the target already exists and is a symlink, reject escapes outside base.
-    if let Ok(meta) = fs::symlink_metadata(&out) {
-        if meta.file_type().is_symlink() {
-            return Err(Be6Error::PathSafety(format!(
-                "symlink rejected at destination: {}",
-                out.display()
-            )));
         }
     }
 

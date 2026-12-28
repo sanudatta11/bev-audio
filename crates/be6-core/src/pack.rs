@@ -1,5 +1,6 @@
 use crate::error::{Be6Error, Result};
 use crate::inspect::find_7z_binary;
+use crate::inspect::media_command;
 use crate::models::{PackCheckReport, PackPartState, PackPartStatus, PackReconciliation};
 use crate::{
     DIR_AM_ATMOS, DIR_AM_LOSSLESS, EXPECTED_ATMOS_BYTES_APPROX, EXPECTED_ATMOS_TRACKS,
@@ -8,7 +9,6 @@ use crate::{
 };
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 use walkdir::WalkDir;
 
 /// Recommended free space budget for full 11-part archive + extracted collection (~219 GB + overhead).
@@ -57,7 +57,10 @@ pub fn check_pack(source_dir: &Path) -> Result<PackCheckReport> {
                 ));
                 (
                     PackPartState::SizeWarning,
-                    Some("size differs from guide estimate; verify integrity before extract".to_string()),
+                    Some(
+                        "size differs from guide estimate; verify integrity before extract"
+                            .to_string(),
+                    ),
                 )
             } else {
                 (PackPartState::Present, None)
@@ -81,14 +84,19 @@ pub fn check_pack(source_dir: &Path) -> Result<PackCheckReport> {
                 actual_bytes: None,
                 sha256: None,
                 state: PackPartState::Missing,
-                message: Some("part missing — keep all 11 parts together in one folder".to_string()),
+                message: Some(
+                    "part missing — keep all 11 parts together in one folder".to_string(),
+                ),
             });
         }
     }
 
     let tool_7z_available = find_7z_binary().is_some();
     if !tool_7z_available {
-        warnings.push("7-Zip (7z/7zz) is not installed; install it to test and extract the split archive.".to_string());
+        warnings.push(
+            "7-Zip (7z/7zz) is not installed; install it to test and extract the split archive."
+                .to_string(),
+        );
     }
     if missing_parts > 0 {
         warnings.push(format!(
@@ -123,14 +131,13 @@ pub fn import_pack(source_dir: &Path, staging_dir: &Path) -> Result<PackReconcil
         )));
     }
     let bin = find_7z_binary().ok_or_else(|| {
-        Be6Error::ToolMissing("7-Zip (7z or 7zz) is required to test and extract split archives".to_string())
+        Be6Error::ToolMissing(
+            "7-Zip (7z or 7zz) is required to test and extract split archives".to_string(),
+        )
     })?;
 
     let first_part = source_dir.join("BE6_Audio.7z.001");
-    let test_out = Command::new(bin)
-        .args(["t"])
-        .arg(&first_part)
-        .output()?;
+    let test_out = media_command(bin).args(["t"]).arg(&first_part).output()?;
     if !test_out.status.success() {
         return Err(Be6Error::PackInvalid(format!(
             "archive integrity test failed: {}",
@@ -139,9 +146,14 @@ pub fn import_pack(source_dir: &Path, staging_dir: &Path) -> Result<PackReconcil
     }
 
     fs::create_dir_all(staging_dir)?;
+    if staging_dir.symlink_metadata()?.is_symlink() || staging_dir.read_dir()?.next().is_some() {
+        return Err(Be6Error::PackInvalid(
+            "Choose an empty local extraction folder".into(),
+        ));
+    }
     let out_flag = format!("-o{}", staging_dir.display());
-    let extract_out = Command::new(bin)
-        .args(["x", "-y"])
+    let extract_out = media_command(bin)
+        .args(["x", "-aos"])
         .arg(&out_flag)
         .arg(&first_part)
         .output()?;

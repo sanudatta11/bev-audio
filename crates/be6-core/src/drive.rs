@@ -5,7 +5,10 @@ use crate::models::{
     PlannedPartition, VolumeInfo,
 };
 use crate::safety::{path_is_inside, sectors_per_cluster_for_fs, DeviceLock};
-use crate::{DASHCAM_CLUSTER_BYTES, DASHCAM_DEFAULT_BYTES, DASHCAM_MAX_BYTES, DASHCAM_MIN_BYTES, MUSIC_CLUSTER_BYTES};
+use crate::{
+    DASHCAM_CLUSTER_BYTES, DASHCAM_DEFAULT_BYTES, DASHCAM_MAX_BYTES, DASHCAM_MIN_BYTES,
+    MUSIC_CLUSTER_BYTES,
+};
 use chrono::Utc;
 use std::path::{Path, PathBuf};
 #[cfg(target_os = "macos")]
@@ -176,9 +179,14 @@ pub fn create_drive_plan(
                 sectors_per_cluster: music_spc,
             });
             notes.push("MBR partition table selected first per BE 6 USB plan.".to_string());
-            notes.push("Test both partitions in the front center console media port before bulk import.".to_string());
+            notes.push(
+                "Test both partitions in the front center console media port before bulk import."
+                    .to_string(),
+            );
             if drive.total_bytes < 120_000_000_000 {
-                notes.push("Drive is smaller than 128 GB; full 109.4 GB pack may not fit.".to_string());
+                notes.push(
+                    "Drive is smaller than 128 GB; full 109.4 GB pack may not fit.".to_string(),
+                );
             }
         }
         DriveProfile::MusicOnly => {
@@ -192,7 +200,10 @@ pub fn create_drive_plan(
                 cluster_size_bytes: MUSIC_CLUSTER_BYTES,
                 sectors_per_cluster: music_spc,
             });
-            notes.push("Music-only diagnostic profile (single FAT32 partition, 32 KiB clusters).".to_string());
+            notes.push(
+                "Music-only diagnostic profile (single FAT32 partition, 32 KiB clusters)."
+                    .to_string(),
+            );
         }
     }
 
@@ -261,7 +272,8 @@ pub fn apply_drive_plan(
         let _ = db.save_drive_plan(&plan);
         return Err(Be6Error::StalePlan {
             plan_id: plan_id.to_string(),
-            reason: "device identity, capacity, or connection session changed since preview".to_string(),
+            reason: "device identity, capacity, or connection session changed since preview"
+                .to_string(),
         });
     }
 
@@ -305,9 +317,9 @@ pub fn platform_backend() -> Box<dyn DriveBackend> {
     {
         Box::new(WindowsDriveBackend)
     }
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(target_os = "linux")]
     {
-        Box::new(UnsupportedDriveBackend)
+        Box::new(LinuxDriveBackend)
     }
 }
 
@@ -328,7 +340,7 @@ impl DriveBackend for MacOsDriveBackend {
             return Ok(Vec::new());
         }
         let stdout = String::from_utf8_lossy(&output.stdout);
-        let mut drives = Vec::new();
+        let mut drives: Vec<DriveInfo> = Vec::new();
         for line in stdout.lines() {
             let trimmed = line.trim();
             if trimmed.starts_with("/dev/disk") {
@@ -339,6 +351,36 @@ impl DriveBackend for MacOsDriveBackend {
                 let id = node.trim_start_matches("/dev/").to_string();
                 let info = query_macos_disk_info(&id, node);
                 drives.push(info);
+            } else if let Some(drive) = drives.last_mut() {
+                let Some(part) = trimmed.split_whitespace().last() else {
+                    continue;
+                };
+                let prefix = format!("{}s", drive.id);
+                let Some(partition_index) = part.strip_prefix(&prefix).and_then(|n| n.parse().ok())
+                else {
+                    continue;
+                };
+                let info = Command::new("diskutil").args(["info", part]).output()?;
+                let data = String::from_utf8_lossy(&info.stdout);
+                let get = |key: &str| {
+                    data.lines()
+                        .filter_map(|line| line.split_once(':'))
+                        .find(|(k, _)| k.trim() == key)
+                        .map(|(_, v)| v.trim().to_owned())
+                };
+                drive.volumes.push(VolumeInfo {
+                    id: get("Volume UUID").unwrap_or_else(|| part.into()),
+                    label: get("Volume Name"),
+                    filesystem: get("File System Personality"),
+                    mount_point: get("Mount Point")
+                        .filter(|p| p.starts_with("/Volumes/"))
+                        .map(PathBuf::from),
+                    total_bytes: 0,
+                    free_bytes: None,
+                    cluster_size_bytes: None,
+                    hidden: false,
+                    partition_index,
+                });
             }
         }
         Ok(drives)
@@ -434,7 +476,7 @@ fn query_macos_disk_info(id: &str, node: &str) -> DriveInfo {
         is_system: false,
         is_backup: false,
         is_virtual: false,
-        is_ambiguous: false,
+        is_ambiguous: total_bytes == 0 || bus_protocol.as_deref() != Some("USB"),
         bus_protocol,
         connection_session: "macos-live".to_string(),
         partition_scheme,
@@ -443,18 +485,37 @@ fn query_macos_disk_info(id: &str, node: &str) -> DriveInfo {
 }
 
 // ---------------------------------------------------------------------------
-// Windows Adapter Scaffold
+// Read-only Windows USB discovery
 // ---------------------------------------------------------------------------
 
 #[cfg(target_os = "windows")]
 pub struct WindowsDriveBackend;
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 
 #[cfg(target_os = "windows")]
 impl DriveBackend for WindowsDriveBackend {
     fn list_drives(&self) -> Result<Vec<DriveInfo>> {
-        Err(Be6Error::Unsupported(
-            "Windows Storage Management API adapter requires Windows 11 native build.".to_string(),
-        ))
+        let root = std::env::var_os("SystemRoot")
+            .ok_or_else(|| Be6Error::ToolMissing("SystemRoot".into()))?;
+        let output = std::process::Command::new(
+            PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"),
+        )
+        .creation_flags(0x08000000)
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            include_str!("list-usb.ps1"),
+        ])
+        .output()?;
+        if !output.status.success() {
+            return Err(Be6Error::InspectionFailed(format!(
+                "Get-Disk failed: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            )));
+        }
+        Ok(serde_json::from_slice(&output.stdout)?)
     }
 
     fn apply_plan(&self, _plan: &DrivePlan, _live_drive: &DriveInfo) -> Result<DriveInfo> {
@@ -463,28 +524,36 @@ impl DriveBackend for WindowsDriveBackend {
         ))
     }
 
-    fn eject_drive(&self, _drive: &DriveInfo) -> Result<()> {
-        Err(Be6Error::Unsupported(
-            "Windows safe eject requires Windows 11 native build.".to_string(),
-        ))
+    fn eject_drive(&self, drive: &DriveInfo) -> Result<()> {
+        let root = std::env::var_os("SystemRoot")
+            .ok_or_else(|| Be6Error::ToolMissing("SystemRoot".into()))?;
+        let output = std::process::Command::new(
+            PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"),
+        )
+        .creation_flags(0x08000000)
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            include_str!("eject-usb.ps1"),
+        ])
+        .env("BE6_NUMBER", drive.id.trim_start_matches("disk"))
+        .env("BE6_ID", &drive.connection_session)
+        .output()?;
+        if !output.status.success() {
+            return Err(Be6Error::InspectionFailed(
+                String::from_utf8_lossy(&output.stderr).into_owned(),
+            ));
+        }
+        Ok(())
     }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub struct UnsupportedDriveBackend;
-
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-impl DriveBackend for UnsupportedDriveBackend {
-    fn list_drives(&self) -> Result<Vec<DriveInfo>> {
-        Ok(Vec::new())
-    }
-    fn apply_plan(&self, _plan: &DrivePlan, _live_drive: &DriveInfo) -> Result<DriveInfo> {
-        Err(Be6Error::Unsupported("drive preparation unsupported on this OS".to_string()))
-    }
-    fn eject_drive(&self, _drive: &DriveInfo) -> Result<()> {
-        Err(Be6Error::Unsupported("drive eject unsupported on this OS".to_string()))
-    }
-}
+#[cfg(any(target_os = "linux", test))]
+#[path = "linux.rs"]
+mod linux;
+#[cfg(target_os = "linux")]
+use linux::LinuxDriveBackend;
 
 // ---------------------------------------------------------------------------
 // Deterministic Mock Backend (for tests & simulation)
@@ -526,13 +595,11 @@ impl DriveBackend for MockDriveBackend {
             .map(|p| VolumeInfo {
                 id: format!("vol-{}", p.order),
                 label: Some(p.label.clone()),
-                filesystem: Some(
-                    if self.simulate_exfat_substitution && p.label == "MUSIC" {
-                        "exfat".to_string()
-                    } else {
-                        p.filesystem.clone()
-                    },
-                ),
+                filesystem: Some(if self.simulate_exfat_substitution && p.label == "MUSIC" {
+                    "exfat".to_string()
+                } else {
+                    p.filesystem.clone()
+                }),
                 mount_point: None,
                 total_bytes: p.size_bytes,
                 free_bytes: Some(p.size_bytes),

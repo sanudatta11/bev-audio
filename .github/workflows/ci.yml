@@ -31,7 +31,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Run Rust workspace tests
-        run: cargo test --workspace -- --test-threads=1
+        run: cargo test --locked --workspace --exclude be6-desktop -- --test-threads=1
 
       - name: Check portable rules for WebAssembly
         run: cargo check --target wasm32-unknown-unknown -p be6-rules
@@ -58,23 +58,30 @@ jobs:
           node tests/pwa_e2e.mjs
 
   platform-check:
-    name: Build check (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
-
-      - name: Build be6 CLI (release)
-        run: cargo build --release --bin be6
-
-      - name: Build macOS helper (macOS only)
-        if: runner.os == 'macOS'
-        run: cargo build --release --bin be6-macos-helper
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf ffmpeg udisks2
+      - run: npm ci --prefix desktop
+      - run: npm --prefix desktop run build
+      - run: cargo check --locked --workspace --target ${{ matrix.target }}

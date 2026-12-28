@@ -15,7 +15,10 @@ fn is_audio_file(path: &Path) -> bool {
         .and_then(|e| e.to_str())
         .map(|s| s.to_ascii_lowercase())
         .unwrap_or_default();
-    matches!(ext.as_str(), "m4a" | "flac" | "mp3" | "aac" | "mp4" | "wav" | "opus")
+    matches!(
+        ext.as_str(),
+        "m4a" | "flac" | "mp3" | "aac" | "mp4" | "wav" | "opus"
+    )
 }
 
 /// Scans a local folder, computes SHA-256 digests, inspects codec metadata,
@@ -28,6 +31,11 @@ pub fn scan_library(db: &Database, root: &Path) -> Result<LibraryScanReport> {
         )));
     }
 
+    let existing: std::collections::HashMap<_, _> = db
+        .list_tracks()?
+        .into_iter()
+        .map(|t| (t.path, t.id))
+        .collect();
     let tools = detect_tools();
     let mut seen_hashes = HashSet::new();
     let mut files_seen = 0usize;
@@ -92,7 +100,10 @@ pub fn scan_library(db: &Database, root: &Path) -> Result<LibraryScanReport> {
             .to_string();
 
         let track = TrackRecord {
-            id: format!("trk-{}", &Uuid::new_v4().to_string()[..8]),
+            id: existing
+                .get(path)
+                .cloned()
+                .unwrap_or_else(|| format!("trk-{}", Uuid::new_v4())),
             path: path.to_path_buf(),
             relative_path: rel,
             sha256,

@@ -11,7 +11,7 @@ use crate::safety::{
 };
 use crate::{DIR_AM_ATMOS, DIR_AM_LOSSLESS, DIR_PLAYLISTS, MUSIC_CLUSTER_BYTES};
 use chrono::Utc;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::Path;
@@ -51,6 +51,69 @@ fn deduplicate_relative_path(rel: String, used_keys: &mut HashSet<String>) -> St
     rel
 }
 
+// Legacy logical IDs are used by the CLI for local staging folders.
+// Physical IDs must always resolve to the selected mounted USB volume.
+struct MountedVolume {
+    identity: String,
+    cluster_size: Option<u64>,
+}
+
+fn mounted_volume(device: &str, target: &Path) -> Result<Option<MountedVolume>> {
+    if target.components().any(|c| {
+        c.as_os_str()
+            .to_string_lossy()
+            .eq_ignore_ascii_case("DASHCAM")
+    }) {
+        return Err(Be6Error::PathSafety("DASHCAM is protected".into()));
+    }
+    if !(device.starts_with("disk")
+        || device.starts_with("/dev/")
+        || device.starts_with("sd")
+        || device.starts_with(r"\\.\PhysicalDrive"))
+    {
+        return Ok(None);
+    }
+    let drive = crate::drive::platform_backend()
+        .list_drives()?
+        .into_iter()
+        .find(|d| d.id == device || d.device_node == device)
+        .ok_or_else(|| Be6Error::DeviceNotFound(device.into()))?;
+    if let Some(reason) = drive.unsafe_reason() {
+        return Err(Be6Error::UnsafeDevice {
+            device: device.into(),
+            reason: reason.into(),
+        });
+    }
+    let path = target.canonicalize()?;
+    let volume = drive
+        .volumes
+        .iter()
+        .find(|v| {
+            !v.hidden
+                && !v
+                    .label
+                    .as_deref()
+                    .unwrap_or("")
+                    .eq_ignore_ascii_case("DASHCAM")
+                && v.mount_point
+                    .as_ref()
+                    .and_then(|p| p.canonicalize().ok())
+                    .as_ref()
+                    == Some(&path)
+        })
+        .ok_or_else(|| {
+            Be6Error::PathSafety(
+                "Select an existing mounted volume on this USB drive, excluding DASHCAM".into(),
+            )
+        })?;
+    Ok(Some(MountedVolume {
+        identity: format!("{}:{}", drive.fingerprint(), volume.id),
+        cluster_size: volume
+            .cluster_size_bytes
+            .filter(|size| size.is_power_of_two()),
+    }))
+}
+
 /// Plans a sync for either a named playlist or the entire indexed library.
 pub fn create_sync_plan(
     db: &Database,
@@ -60,13 +123,18 @@ pub fn create_sync_plan(
     preference: QualityPreference,
     cluster_size_bytes: Option<u64>,
 ) -> Result<SyncPlan> {
-    let cluster = cluster_size_bytes.unwrap_or(MUSIC_CLUSTER_BYTES);
+    let mounted = mounted_volume(device_id, target_root)?;
+    let cluster = mounted
+        .as_ref()
+        .and_then(|v| v.cluster_size)
+        .or(cluster_size_bytes)
+        .unwrap_or(MUSIC_CLUSTER_BYTES);
+    if !cluster.is_power_of_two() {
+        return Err(Be6Error::InvalidArgument(
+            "Cluster size must be a positive power of two".into(),
+        ));
+    }
     let library = db.list_tracks()?;
-    let journal: HashMap<String, String> = db
-        .get_journal_entries(device_id)?
-        .into_iter()
-        .map(|(rel, sha, _)| (rel, sha))
-        .collect();
 
     let mut actions = Vec::new();
     let mut used_keys = HashSet::new();
@@ -100,17 +168,11 @@ pub fn create_sync_plan(
             };
         }
 
-        // Check if already verified on target (journal + file present, or matching hash on disk).
+        // A journal entry cannot prove the volume or file is unchanged.
         let already_ok = match resolve_safe_relative(target_root, &dest_rel) {
-            Ok(full_dest) if full_dest.is_file() => {
-                if journal.get(&dest_rel).map(|s| s == &track.sha256).unwrap_or(false) {
-                    true
-                } else {
-                    sha256_file(&full_dest)
-                        .map(|h| h == track.sha256)
-                        .unwrap_or(false)
-                }
-            }
+            Ok(full_dest) if full_dest.is_file() => sha256_file(&full_dest)
+                .map(|h| h == track.sha256)
+                .unwrap_or(false),
             _ => false,
         };
 
@@ -160,10 +222,8 @@ pub fn create_sync_plan(
                         "{:03} - {} - {}.{}",
                         entry.position, entry.artist, entry.title, ext
                     );
-                    let dest_rel = format!(
-                        "{DIR_PLAYLISTS}/{safe_pl}/{}",
-                        sanitize_filename(&raw_name)
-                    );
+                    let dest_rel =
+                        format!("{DIR_PLAYLISTS}/{safe_pl}/{}", sanitize_filename(&raw_name));
                     let substituted = preference == QualityPreference::AtmosPreferred
                         && track.category != AudioCategory::Atmos;
                     actions.push(build_track_action(
@@ -214,7 +274,8 @@ pub fn create_sync_plan(
                 });
                 continue;
             }
-            if preference == QualityPreference::AtmosOnly && track.category != AudioCategory::Atmos {
+            if preference == QualityPreference::AtmosOnly && track.category != AudioCategory::Atmos
+            {
                 actions.push(SyncAction {
                     index: i + 1,
                     kind: SyncActionKind::SkipPolicyExcluded,
@@ -272,21 +333,28 @@ pub fn create_sync_plan(
         missing_count,
         bytes_to_copy,
         allocated_bytes_to_copy,
-        available_free_bytes: None,
+        available_free_bytes: fs2::available_space(target_root).ok(),
         status: SyncPlanStatus::Planned,
         created_at: Utc::now(),
     };
 
     db.save_sync_plan(&plan)?;
+    if let Some(volume) = mounted {
+        db.bind_volume(&plan.plan_id, &volume.identity)?;
+    }
     Ok(plan)
 }
 
 /// Applies a saved sync plan using temp-file copy, flush, SHA-256 readback verify,
 /// atomic rename, and per-file SQLite journaling. Never deletes unrelated files.
-pub fn apply_sync_plan(
+pub fn apply_sync_plan(db: &Database, lock_dir: &Path, plan_id: &str) -> Result<SyncApplyReport> {
+    apply_sync_plan_with_progress(db, lock_dir, plan_id, |_, _| {})
+}
+pub fn apply_sync_plan_with_progress(
     db: &Database,
     lock_dir: &Path,
     plan_id: &str,
+    mut progress: impl FnMut(usize, usize),
 ) -> Result<SyncApplyReport> {
     let mut plan = db.get_sync_plan(plan_id)?;
     if plan.status == SyncPlanStatus::Invalidated {
@@ -297,7 +365,26 @@ pub fn apply_sync_plan(
     }
 
     let _lock = DeviceLock::try_acquire(lock_dir, &plan.device_id)?;
-    fs::create_dir_all(&plan.target_root)?;
+    let binding = db.volume_binding(plan_id)?;
+    if mounted_volume(&plan.device_id, &plan.target_root)?.map(|v| v.identity) != binding {
+        return Err(Be6Error::StalePlan {
+            plan_id: plan_id.into(),
+            reason: "USB volume changed. Preview again.".into(),
+        });
+    }
+    if plan.status == SyncPlanStatus::Planned {
+        if let Ok(available) = fs2::available_space(&plan.target_root) {
+            if available < plan.allocated_bytes_to_copy {
+                return Err(Be6Error::InsufficientSpace {
+                    required: plan.allocated_bytes_to_copy,
+                    available,
+                });
+            }
+        }
+    }
+    if binding.is_none() {
+        fs::create_dir_all(&plan.target_root)?;
+    }
 
     plan.status = SyncPlanStatus::InProgress;
     db.save_sync_plan(&plan)?;
@@ -309,12 +396,10 @@ pub fn apply_sync_plan(
     let mut bytes_written = 0u64;
     let mut failures = Vec::new();
 
-    for action in &plan.actions {
+    for (index, action) in plan.actions.iter().enumerate() {
+        progress(index, plan.actions.len());
         match action.kind {
-            SyncActionKind::SkipUnchanged => {
-                skipped_unchanged += 1;
-            }
-            SyncActionKind::Copy => {
+            SyncActionKind::SkipUnchanged | SyncActionKind::Copy => {
                 let (Some(src), Some(dest_rel), Some(expected_sha)) = (
                     &action.source_path,
                     &action.dest_relative_path,
@@ -325,6 +410,21 @@ pub fn apply_sync_plan(
                     continue;
                 };
 
+                let dest = resolve_safe_relative(&plan.target_root, dest_rel)?;
+                if !plan.target_root.is_dir() {
+                    return Err(Be6Error::DeviceNotFound(plan.device_id.clone()));
+                }
+                if dest.is_file() && sha256_file(&dest)? == *expected_sha {
+                    db.record_journal_entry(
+                        &plan.device_id,
+                        dest_rel,
+                        expected_sha,
+                        action.size_bytes,
+                        &plan.plan_id,
+                    )?;
+                    skipped_unchanged += 1;
+                    continue;
+                }
                 match copy_and_verify(src, &plan.target_root, dest_rel, expected_sha) {
                     Ok(written) => {
                         bytes_written = bytes_written.saturating_add(written);
@@ -356,6 +456,7 @@ pub fn apply_sync_plan(
     };
     db.save_sync_plan(&plan)?;
 
+    progress(plan.actions.len(), plan.actions.len());
     Ok(SyncApplyReport {
         plan_id: plan.plan_id,
         copied,
@@ -367,22 +468,26 @@ pub fn apply_sync_plan(
     })
 }
 
-fn copy_and_verify(src: &Path, target_root: &Path, dest_rel: &str, expected_sha: &str) -> Result<u64> {
+fn copy_and_verify(
+    src: &Path,
+    target_root: &Path,
+    dest_rel: &str,
+    expected_sha: &str,
+) -> Result<u64> {
     let dest = resolve_safe_relative(target_root, dest_rel)?;
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent)?;
     }
 
-    let tmp_name = format!(
-        ".{}.be6tmp",
-        dest.file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("copy")
-    );
-    let tmp_path = dest.with_file_name(tmp_name);
-
+    if dest.exists() {
+        return Err(Be6Error::PathSafety(format!(
+            "Refusing to replace existing file {}",
+            dest.display()
+        )));
+    }
     let mut reader = File::open(src)?;
-    let mut writer = File::create(&tmp_path)?;
+    let mut writer = tempfile::NamedTempFile::new_in(dest.parent().unwrap())?;
+    let tmp_path = writer.path().to_owned();
     let mut buf = [0u8; 64 * 1024];
     let mut total = 0u64;
     loop {
@@ -393,12 +498,10 @@ fn copy_and_verify(src: &Path, target_root: &Path, dest_rel: &str, expected_sha:
         writer.write_all(&buf[..n])?;
         total += n as u64;
     }
-    writer.sync_all()?;
-    drop(writer);
+    writer.as_file().sync_all()?;
 
     let actual_sha = sha256_file(&tmp_path)?;
     if actual_sha != expected_sha {
-        let _ = fs::remove_file(&tmp_path);
         return Err(Be6Error::ChecksumMismatch {
             path: dest_rel.to_string(),
             expected: expected_sha.to_string(),
@@ -406,12 +509,13 @@ fn copy_and_verify(src: &Path, target_root: &Path, dest_rel: &str, expected_sha:
         });
     }
 
-    fs::rename(&tmp_path, &dest)?;
+    writer.persist_noclobber(&dest).map_err(|e| e.error)?;
     Ok(total)
 }
 
 /// Verifies every journaled file on `target_root` by SHA-256 readback.
 pub fn verify_target(db: &Database, device_id: &str, target_root: &Path) -> Result<VerifyReport> {
+    mounted_volume(device_id, target_root)?;
     let entries = db.get_journal_entries(device_id)?;
     let mut files_ok = 0usize;
     let mut files_mismatched = 0usize;
